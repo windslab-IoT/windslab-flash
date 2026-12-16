@@ -191,12 +191,16 @@ class TopologyRenderer {
     }
 
     constrainPan() {
-        // Don't let campus disappear from view
+        // Keep campus centered, no excessive blank space
         const scaledWidth = this.viewBoxWidth / this.zoom;
         const scaledHeight = this.viewBoxHeight / this.zoom;
 
-        this.panX = Math.max(-this.viewBoxWidth * 0.2, Math.min(this.panX, this.viewBoxWidth * 0.8));
-        this.panY = Math.max(-this.viewBoxHeight * 0.2, Math.min(this.panY, this.viewBoxHeight * 0.8));
+        // Allow some pan but keep majority of campus visible
+        const maxPanX = Math.max(0, (this.viewBoxWidth - scaledWidth) / 2);
+        const maxPanY = Math.max(0, (this.viewBoxHeight - scaledHeight) / 2);
+
+        this.panX = Math.max(-maxPanX * 0.3, Math.min(this.panX, maxPanX * 1.3));
+        this.panY = Math.max(-maxPanY * 0.3, Math.min(this.panY, maxPanY * 1.3));
     }
 
     updateTransform() {
