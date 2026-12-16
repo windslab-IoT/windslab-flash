@@ -974,24 +974,6 @@
                 </div>
             </div>
 
-            <div class="step-box" style="background: linear-gradient(135deg, #E8F5E9 0%, #E0F2F1 100%); border: 2px solid #17935B; margin-top: 20px;">
-                <div class="step-title" style="color: #17935B;">Experiment Status & Import</div>
-                <div class="controls" style="grid-template-columns: 1fr 1fr;">
-                    <button class="btn-success" onclick="app.stopExperiment()" style="background: linear-gradient(135deg, #17935B 0%, #0D6E42 100%); font-weight: 600;">Stop Experiment</button>
-                    <button class="btn-secondary" onclick="app.resetExperiment()" style="background: linear-gradient(135deg, #00897B 0%, #006064 100%); color: white; border: none; font-weight: 600;">Reset</button>
-                </div>
-                <div class="progress-bar" id="expProgress" style="display: none; margin-top: 12px;">
-                    <div class="progress-fill" style="width: 0%; background: linear-gradient(90deg, #17935B 0%, #00897B 100%);"></div>
-                </div>
-                <div id="expStatus" style="font-size: 13px; color: var(--text-muted); margin-top: 12px; padding: 12px; background: #F1F8F6; border-left: 4px solid #17935B; border-radius: 4px;"></div>
-
-                <hr style="margin: 16px 0; border: none; border-top: 1px solid var(--border);">
-
-                <div style="margin-top: 12px;">
-                    <label style="font-weight: 600; color: #17935B; margin-bottom: 8px; display: block;">Import Recorded Experiment Log</label>
-                    <input type="file" id="logUpload" accept=".log,.txt,.csv,.json" onchange="app.uploadLogFile(event)" style="width: 100%; padding: 8px; border: 2px dashed #17935B; border-radius: 6px; cursor: pointer;">
-                </div>
-            </div>
         </section>
 
         <!-- Live Logs Tab -->

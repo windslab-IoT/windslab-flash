@@ -106,6 +106,9 @@ class TopologyRenderer {
 
         // Set viewport to match campus
         this.updateViewport();
+
+        // Initial state: show entire campus
+        this.fitAll();
     }
 
     attachEventListeners() {
@@ -193,8 +196,12 @@ class TopologyRenderer {
     }
 
     updateTransform() {
-        // Apply transform to both groups
+        // Apply transform to all groups (map, links, nodes)
         const transform = `translate(${-this.panX}, ${-this.panY}) scale(${this.zoom})`;
+        const mapGroup = document.getElementById('map-background');
+        if (mapGroup) {
+            mapGroup.setAttribute('transform', transform);
+        }
         this.linksGroup.setAttribute('transform', transform);
         this.nodesGroup.setAttribute('transform', transform);
     }
