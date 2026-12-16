@@ -150,53 +150,71 @@ class TopologyRenderer {
     }
 
     attachEventListeners() {
-        // Mouse wheel zoom with smooth animation
+        // Wheel zoom
         this.svg.addEventListener('wheel', (e) => {
             e.preventDefault();
             const factor = e.deltaY > 0 ? 0.85 : 1.15;
             this.smoothZoomTo(this.zoom * factor, e.clientX, e.clientY);
+        }, { passive: false });
+
+        // Pointer-based drag (matches reference implementation)
+        const DRAG_SLOP = 4;
+        let pressing = false;
+        let dragging = false;
+        let pointerId = null;
+        let lastX = 0, lastY = 0;
+
+        this.svg.addEventListener('pointerdown', (e) => {
+            pressing = true;
+            dragging = false;
+            pointerId = e.pointerId;
+            lastX = e.clientX;
+            lastY = e.clientY;
+            this.svg.style.cursor = 'grab';
         });
 
-        // Smooth drag to pan - improved implementation
-        let isPanning = false;
-        let startX, startY, startPanX, startPanY;
+        this.svg.addEventListener('pointermove', (e) => {
+            if (!pressing) return;
 
-        this.svg.addEventListener('mousedown', (e) => {
-            isPanning = true;
-            this.svg.style.cursor = 'grabbing';
-            startX = e.clientX;
-            startY = e.clientY;
-            startPanX = this.panX;
-            startPanY = this.panY;
-            e.preventDefault();
-        });
+            // Check drag threshold
+            if (!dragging) {
+                const dx = Math.abs(e.clientX - lastX);
+                const dy = Math.abs(e.clientY - lastY);
+                if (dx + dy < DRAG_SLOP) return;
 
-        const handleMouseMove = (e) => {
-            if (!isPanning) return;
+                dragging = true;
+                this.svg.style.cursor = 'grabbing';
+                this.svg.classList.add('dragging');
+                try {
+                    this.svg.setPointerCapture(pointerId);
+                } catch (_) {}
+            }
 
-            // Calculate movement in SVG coordinates
-            const clientDX = e.clientX - startX;
-            const clientDY = e.clientY - startY;
+            // Simple pan in SVG coordinates
+            const dx = (e.clientX - lastX) / this.zoom;
+            const dy = (e.clientY - lastY) / this.zoom;
 
-            const svgDX = clientDX / this.zoom;
-            const svgDY = clientDY / this.zoom;
+            this.panX += dx;
+            this.panY += dy;
 
-            // Update pan position
-            this.panX = startPanX + svgDX;
-            this.panY = startPanY + svgDY;
+            lastX = e.clientX;
+            lastY = e.clientY;
 
             this.constrainPan();
             this.updateTransform();
-        };
+        });
 
-        const handleMouseUp = (e) => {
-            if (!isPanning) return;
-            isPanning = false;
+        const endDrag = (e) => {
+            if (!pressing) return;
+            pressing = false;
+            dragging = false;
+            pointerId = null;
             this.svg.style.cursor = 'grab';
+            this.svg.classList.remove('dragging');
         };
 
-        document.addEventListener('mousemove', handleMouseMove);
-        document.addEventListener('mouseup', handleMouseUp);
+        this.svg.addEventListener('pointerup', endDrag);
+        this.svg.addEventListener('pointercancel', endDrag);
 
         // Clicking on device markers
         this.svg.addEventListener('click', (e) => {
