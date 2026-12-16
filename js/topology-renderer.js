@@ -107,8 +107,12 @@ class TopologyRenderer {
         // Set viewport to match campus
         this.updateViewport();
 
-        // Initial state: show entire campus
-        this.fitAll();
+        // Initial state: center on BR with slight zoom
+        this.zoom = 1.2;
+        this.panX = 800 - (this.svg.clientWidth / 2.4); // Center BR horizontally
+        this.panY = 700 - (this.svg.clientHeight / 2.4); // Center BR vertically
+        this.constrainPan();
+        this.updateTransform();
     }
 
     attachEventListeners() {
