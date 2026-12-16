@@ -18,8 +18,8 @@ class TopologyRenderer {
         this.zoom = 1;
         this.panX = 0;
         this.panY = 0;
-        this.minZoom = 0.5;
-        this.maxZoom = 8;
+        this.minZoom = 0.8;  // Don't zoom out too much (avoid excessive blank space)
+        this.maxZoom = 6;    // Reasonable detail level, avoid empty areas
 
         // Device positions in SVG viewBox coordinates (0-1600, 0-1400)
         this.deviceCoordinates = this.initializeDeviceCoordinates();
@@ -259,16 +259,20 @@ class TopologyRenderer {
     }
 
     constrainPan() {
-        // Keep campus centered, no excessive blank space
-        const scaledWidth = this.viewBoxWidth / this.zoom;
-        const scaledHeight = this.viewBoxHeight / this.zoom;
+        // Keep map content centered, minimize blank space
+        const viewportWidth = this.viewBoxWidth / this.zoom;
+        const viewportHeight = this.viewBoxHeight / this.zoom;
 
-        // Allow some pan but keep majority of campus visible
-        const maxPanX = Math.max(0, (this.viewBoxWidth - scaledWidth) / 2);
-        const maxPanY = Math.max(0, (this.viewBoxHeight - scaledHeight) / 2);
+        // Hard constraints: never show more than map bounds
+        // Minimum pan: left/top edge can't go past right/bottom viewport
+        // Maximum pan: right/bottom edge can't go past left/top viewport
+        const minPanX = Math.min(0, this.viewBoxWidth - viewportWidth);
+        const maxPanX = 0;
+        const minPanY = Math.min(0, this.viewBoxHeight - viewportHeight);
+        const maxPanY = 0;
 
-        this.panX = Math.max(-maxPanX * 0.3, Math.min(this.panX, maxPanX * 1.3));
-        this.panY = Math.max(-maxPanY * 0.3, Math.min(this.panY, maxPanY * 1.3));
+        this.panX = Math.max(minPanX, Math.min(this.panX, maxPanX));
+        this.panY = Math.max(minPanY, Math.min(this.panY, maxPanY));
     }
 
     updateTransform() {
