@@ -3,944 +3,744 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WiNDS Lab — 6TiSCH Testbed</title>
-    <link rel="icon" type="image/png" href="logo.png">
+    <title>WiNDS Lab - 6TiSCH Testbed Platform</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
         :root {
-            --canvas: #EDF1F5;
-            --sunken: #F4F7FA;
-            --panel: #FFFFFF;
-            --line: #DAE1E8;
-            --line-strong: #B4BFCC;
-            --ink: #101E2D;
-            --ink-2: #44566A;
-            --ink-3: #6B7C90;
-            --brand: #1B4FBF;
-            --rail: #12233A;
-            --rail-hover: #1C3350;
-            --rail-ink: #D5DEE9;
-            --rail-dim: #8FA3B9;
-            --green: #17935B;
-            --red: #BE3B2E;
-            --display: "Bahnschrift", system-ui, sans-serif;
-            --body: system-ui, -apple-system, "Segoe UI", sans-serif;
-            --mono: "JetBrains Mono", "Courier New", monospace;
+            --primary: #1B4FBF;
+            --accent: #17935B;
+            --warning: #E67E22;
+            --danger: #E74C3C;
+            --bg: #F5F7FA;
+            --surface: #FFFFFF;
+            --text: #2C3E50;
+            --text-muted: #7F8C8D;
+            --border: #E0E6ED;
         }
 
-        * { box-sizing: border-box; }
-        [hidden] { display: none !important; }
-        html, body { margin: 0; height: 100%; }
-        body {
-            font: 14px/1.5 var(--body);
-            color: var(--ink);
-            background: var(--canvas);
-            background-image: linear-gradient(rgba(16, 30, 45, .045) 1px, transparent 1px),
-                              linear-gradient(90deg, rgba(16, 30, 45, .045) 1px, transparent 1px);
-            background-size: 24px 24px;
+        html, body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            line-height: 1.6;
         }
 
-        a { color: var(--brand); }
-        h1, h2, h3 { font-family: var(--display); font-weight: 600; margin: 0; color: var(--ink); }
-        h1 { font-size: 27px; }
-        h2 { font-size: 19px; margin-bottom: 12px; }
-        p { margin: 0 0 10px; }
-        .muted { color: var(--ink-2); }
-        .small { font-size: 12.5px; }
-
-        .app { display: grid; grid-template-columns: 208px 1fr; min-height: 100vh; }
-        .rail {
-            background: var(--rail); color: var(--rail-ink); padding: 20px 0 16px;
-            position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
-        }
-        .brand { font-family: var(--display); font-size: 23px; font-weight: 600;
-                 padding: 0 20px 20px; color: #fff; }
-        .brand img { width: 34px; height: 34px; display: block; margin-bottom: 8px; }
-        .brand small { display: block; font-family: var(--body); font-weight: 400;
-                       font-size: 12px; color: var(--rail-dim); margin-top: 3px; }
-        .rail nav { padding: 0 10px; flex: 1; }
-        .rail nav a {
-            display: block; padding: 8px 12px; margin-bottom: 2px;
-            color: var(--rail-ink); text-decoration: none; border-radius: 6px;
-            border-left: 3px solid transparent; cursor: pointer;
-        }
-        .rail nav a:hover { background: var(--rail-hover); }
-        .rail nav a.active { border-left-color: #7FA7E6; background: var(--rail-hover);
-                             color: #fff; font-weight: 600; }
-        .rail .who { margin-top: auto; padding: 14px 20px 0; font-size: 12.5px;
-                     color: var(--rail-dim); border-top: 1px solid var(--rail-line); }
-
-        main { padding: 26px 32px 50px; min-width: 0; }
-        .page-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 20px; }
-        .page-head h1 { margin: 0; }
-
-        .section {
-            background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
-            padding: 18px 20px; margin-bottom: 20px;
+        header {
+            background: var(--surface);
+            border-bottom: 2px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
         }
 
-        .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; }
-
-        button, .btn {
-            font: inherit; font-size: 13px; font-weight: 500; padding: 6px 13px;
-            border: 1px solid var(--line-strong); background: #fff; color: var(--ink);
-            border-radius: 6px; cursor: pointer; display: inline-block;
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
-        button:hover { border-color: var(--brand); background: #E5EDFB; }
-        button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
-        button.primary:hover { background: #123A8F; }
-        button:disabled { opacity: .45; cursor: default; }
 
-        input, select { font: inherit; font-size: 13.5px; padding: 7px 9px;
-                        border: 1px solid var(--line-strong); border-radius: 6px;
-                        background: #fff; color: var(--ink); max-width: 100%; }
-        input:focus, select:focus { outline: none; border-color: var(--brand); }
+        .logo h1 {
+            font-size: 24px;
+            margin: 0;
+            background: linear-gradient(135deg, #1B4FBF 0%, #17935B 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
 
-        label { display: block; font-size: 12.5px; font-weight: 500;
-                color: var(--ink-2); margin: 0 0 12px; }
-        label > input, label > select { display: block; margin-top: 4px; width: 100%; }
+        .logo p {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin: 4px 0 0 0;
+        }
 
-        table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
-        th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
-        th { font-weight: 600; font-size: 12.5px; color: var(--ink-2); background: var(--sunken); }
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: var(--accent);
+        }
 
-        .pill { display: inline-block; padding: 2px 10px; border-radius: 999px;
-                font-size: 12px; font-weight: 500; border: 1px solid; }
-        .pill.ok { color: #12794A; border-color: #9CCDB0; background: #ECF7F1; }
-        .pill.busy { color: #123A8F; border-color: #A9C0EE; background: #E5EDFB; }
-        .pill.off { color: #98620A; border-color: #E6CB98; background: #FCF5E8; }
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--accent);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        nav {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 80px;
+            z-index: 999;
+        }
+
+        .nav-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            gap: 0;
+            padding: 0 40px;
+            overflow-x: auto;
+        }
+
+        nav a {
+            padding: 16px 24px;
+            color: var(--text-muted);
+            text-decoration: none;
+            border-bottom: 3px solid transparent;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        nav a:hover {
+            color: var(--primary);
+        }
+
+        nav a.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        main {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px;
+        }
+
+        section {
+            margin-bottom: 80px;
+        }
+
+        h2 {
+            font-size: 32px;
+            margin-bottom: 30px;
+            color: var(--text);
+            padding-bottom: 16px;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            transition: all 0.3s;
+        }
+
+        .card:hover {
+            border-color: var(--primary);
+            box-shadow: 0 8px 24px rgba(27, 79, 191, 0.1);
+            transform: translateY(-4px);
+        }
+
+        .metric {
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 36px;
+            font-weight: bold;
+            color: var(--primary);
+            margin: 12px 0;
+        }
+
+        .metric-label {
+            color: var(--text-muted);
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-change {
+            font-size: 12px;
+            color: var(--accent);
+            margin-top: 8px;
+        }
+
+        .chart-wrapper {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+
+        .table-wrapper {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th {
+            background: #F9FAFB;
+            padding: 16px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tr:hover {
+            background: #F9FAFB;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge.ok {
+            background: rgba(23, 147, 91, 0.15);
+            color: var(--accent);
+        }
+
+        .badge.offline {
+            background: rgba(231, 76, 60, 0.15);
+            color: var(--danger);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #0D3A7F;
+            box-shadow: 0 4px 12px rgba(27, 79, 191, 0.3);
+        }
+
+        .device-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .device-item {
+            background: var(--surface);
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .device-item:hover {
+            border-color: var(--primary);
+            background: rgba(27, 79, 191, 0.05);
+        }
+
+        .device-num {
+            font-size: 16px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .device-status {
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        .input-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .input-group label {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-weight: 500;
+            color: var(--text);
+        }
+
+        .input-group input, .input-group select {
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 13px;
+            background: var(--surface);
+            color: var(--text);
+        }
 
         .console {
-            font-family: var(--mono); font-size: 11.5px; background: #0a0e1a;
-            color: #d4d4d4; border: 1px solid var(--line); border-radius: 6px;
-            padding: 12px; height: 350px; overflow-y: auto; white-space: pre-wrap;
-            word-wrap: break-word; line-height: 1.4;
+            background: #1A1F2E;
+            color: #E8E8E8;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            line-height: 1.6;
         }
 
-        #mapContainer { width: 100%; height: 700px; border: 1px solid var(--line);
-                        border-radius: 6px; background: #f0f0f0; display: flex;
-                        flex-direction: column; position: relative; overflow: hidden; }
-        .map-wrapper { flex: 1; position: relative; overflow: auto; }
-        .map-wrapper img { width: 100%; height: auto; display: block; }
-        svg.campus-map { position: absolute; top: 0; left: 0; width: 100%; height: 100%; cursor: grab; }
-        svg.campus-map:active { cursor: grabbing; }
-        svg.campus-map:active { cursor: grabbing; }
+        .console-line {
+            margin: 4px 0;
+        }
 
-        .map-controls { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+        .console-ok { color: #17935B; }
+        .console-warn { color: #E67E22; }
+        .console-error { color: #E74C3C; }
 
-        .building { fill: #d4d4d4; stroke: #999; stroke-width: 1; }
-        .building-label { font-size: 11px; fill: #666; text-anchor: middle; pointer-events: none; }
-        .road { stroke: #ccc; stroke-width: 2; fill: none; }
-        .device-marker { cursor: grab; user-select: none; }
-        .device-marker circle { stroke: #fff; stroke-width: 1.5; transition: all 0.2s; }
-        .device-marker:hover circle { stroke-width: 2.5; filter: drop-shadow(0 0 3px rgba(0,0,0,0.3)); }
-        .device-marker.dragging circle { stroke-width: 3; filter: drop-shadow(0 0 6px rgba(27, 79, 191, 0.6)); }
-        .device-label { font-size: 11px; text-anchor: middle; fill: #000; pointer-events: none; font-weight: bold; }
-        .device-link { stroke: #1B4FBF; stroke-width: 1; opacity: 0.5; fill: none; }
-        .device-link.hidden { display: none; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
 
-        .progress-bar { width: 100%; height: 24px; background: var(--sunken);
-                        border: 1px solid var(--line); border-radius: 4px;
-                        overflow: hidden; margin: 10px 0; }
-        .progress-fill { height: 100%; background: var(--brand); width: 0%; transition: width 0.3s; }
+        footer {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border);
+            margin-top: 80px;
+        }
 
-        @media (max-width: 1024px) {
-            .cols { grid-template-columns: 1fr; }
+        @media (max-width: 768px) {
+            .header-content, .nav-content, main {
+                padding: 20px;
+            }
+
+            h2 { font-size: 24px; }
+            .grid { grid-template-columns: 1fr; }
         }
     </style>
 </head>
 <body>
-    <div class="app">
-        <aside class="rail">
-            <div class="brand">
-                <img src="logo.png" alt="WiNDS Lab">
-                WiNDS Lab<br><small>6TiSCH Testbed</small>
+    <header>
+        <div class="header-content">
+            <div class="logo">
+                <h1>🚀 WiNDS Lab</h1>
+                <p>6TiSCH Testbed Platform</p>
             </div>
-            <nav id="nav">
-                <a data-page="overview" class="active">🚀 Overview</a>
-                <a data-page="devices">🔌 Devices</a>
-                <a data-page="firmware">📦 Firmware</a>
-                <a data-page="campus">🗺️ Campus Map</a>
-                <a data-page="logs">📜 Live Logs</a>
-                <a data-page="metrics">📊 Metrics</a>
-            </nav>
-            <div class="who" id="status">Recorded Experiment</div>
-        </aside>
-        <main id="main"></main>
-    </div>
+            <div class="status">
+                <span class="dot"></span>
+                <span>Network Active</span>
+            </div>
+        </div>
+    </header>
+
+    <nav id="nav">
+        <div class="nav-content">
+            <a data-section="dashboard" class="active">📊 Dashboard</a>
+            <a data-section="topology">🔗 Topology</a>
+            <a data-section="devices">🔌 Devices</a>
+            <a data-section="map">🗺️ Campus Map</a>
+            <a data-section="firmware">📦 Firmware</a>
+            <a data-section="metrics">📈 Metrics</a>
+            <a data-section="logs">📜 Logs</a>
+            <a data-section="config">⚙️ Config</a>
+        </div>
+    </nav>
+
+    <main>
+        <!-- Dashboard Section -->
+        <section id="dashboard">
+            <h2>📊 Dashboard</h2>
+
+            <div class="grid">
+                <div class="card metric">
+                    <div class="metric-label">Total Devices</div>
+                    <div class="metric-value">40</div>
+                    <div class="metric-change">1 BR + 39 Nodes</div>
+                </div>
+                <div class="card metric">
+                    <div class="metric-label">Online</div>
+                    <div class="metric-value" style="color: var(--accent);" id="online-count">38</div>
+                    <div class="metric-change">↑ 97.4%</div>
+                </div>
+                <div class="card metric">
+                    <div class="metric-label">Offline</div>
+                    <div class="metric-value" style="color: var(--danger);">2</div>
+                    <div class="metric-change">↓ 5.1%</div>
+                </div>
+                <div class="card metric">
+                    <div class="metric-label">Network Uptime</div>
+                    <div class="metric-value">99.8%</div>
+                    <div class="metric-change">Last 24h</div>
+                </div>
+            </div>
+
+            <div class="chart-wrapper">
+                <h3>Device Status Distribution</h3>
+                <div class="chart-container">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Device</th>
+                            <th>Event</th>
+                            <th>Time</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Device 1</td>
+                            <td>Border Router Online</td>
+                            <td>2 min ago</td>
+                            <td><span class="badge ok">online</span></td>
+                        </tr>
+                        <tr>
+                            <td>Devices 2-40</td>
+                            <td>Nodes Synchronized</td>
+                            <td>5 min ago</td>
+                            <td><span class="badge ok">online</span></td>
+                        </tr>
+                        <tr>
+                            <td>Network</td>
+                            <td>Topology Formed</td>
+                            <td>10 min ago</td>
+                            <td><span class="badge ok">healthy</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Topology Section -->
+        <section id="topology">
+            <h2>🔗 Network Topology</h2>
+
+            <div class="card">
+                <p style="color: var(--text-muted); padding: 60px; text-align: center;">
+                    📡 Interactive Network Topology Visualization<br>
+                    <small>Border Router → 7 Gateways → 32 Sensor Nodes</small>
+                </p>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr><th>Gateway</th><th>Children</th><th>Rank</th><th>Status</th></tr>
+                    </thead>
+                    <tbody id="topology-table">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Devices Section -->
+        <section id="devices">
+            <h2>🔌 Device Management</h2>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr><th>ID</th><th>Name</th><th>GW</th><th>Status</th><th>RSSI</th><th>Rank</th></tr>
+                    </thead>
+                    <tbody id="devices-table">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Map Section -->
+        <section id="map">
+            <h2>🗺️ Campus Network Map</h2>
+
+            <div class="card">
+                <p style="color: var(--text-muted); padding: 60px; text-align: center;">
+                    🗺️ Interactive Campus Map<br>
+                    <small>40 devices positioned on IIT ISM Dhanbad campus</small>
+                </p>
+                <img src="map.png" alt="Campus Map" style="width: 100%; max-width: 800px; margin: 20px auto; display: block; border-radius: 8px;">
+            </div>
+        </section>
+
+        <!-- Firmware Section -->
+        <section id="firmware">
+            <h2>📦 Firmware Management</h2>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr><th>Firmware</th><th>Type</th><th>Size</th><th>Version</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>BR - CC26x2R1</strong></td>
+                            <td>Border Router</td>
+                            <td>256 KB</td>
+                            <td>v5.2-284</td>
+                            <td><span class="badge ok">deployed</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Contiki-NG</strong></td>
+                            <td>Sensor Nodes</td>
+                            <td>512 KB</td>
+                            <td>v5.2-284</td>
+                            <td><span class="badge ok">deployed</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <h3>Deploy Firmware</h3>
+                <div class="input-group">
+                    <label>Select Firmware
+                        <select id="fw-select">
+                            <option>BR - CC26x2R1 (Border Router)</option>
+                            <option selected>Contiki-NG v5.2 (Sensor Nodes)</option>
+                        </select>
+                    </label>
+                    <label>Target Device(s)
+                        <select>
+                            <option selected>All Nodes (2-40)</option>
+                            <option>Border Router Only (1)</option>
+                            <option>Custom Range</option>
+                        </select>
+                    </label>
+                </div>
+                <button class="btn btn-primary" onclick="deployFirmware()">🚀 Deploy Firmware</button>
+            </div>
+        </section>
+
+        <!-- Metrics Section -->
+        <section id="metrics">
+            <h2>📈 Performance Metrics</h2>
+
+            <div class="grid">
+                <div class="card metric">
+                    <div class="metric-label">Packet Delivery</div>
+                    <div class="metric-value">95.2%</div>
+                    <div class="metric-change">PDR (Packet Delivery Ratio)</div>
+                </div>
+                <div class="card metric">
+                    <div class="metric-label">Latency</div>
+                    <div class="metric-value">52ms</div>
+                    <div class="metric-change">End-to-End Average</div>
+                </div>
+                <div class="card metric">
+                    <div class="metric-label">Throughput</div>
+                    <div class="metric-value">24 kbps</div>
+                    <div class="metric-change">Average Network Throughput</div>
+                </div>
+            </div>
+
+            <div class="chart-wrapper">
+                <h3>Performance Over Time</h3>
+                <div class="chart-container">
+                    <canvas id="metricsChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Logs Section -->
+        <section id="logs">
+            <h2>📜 System Logs</h2>
+
+            <div class="console">
+                <div class="console-line console-ok">[12:34:56] ✓ Border Router online</div>
+                <div class="console-line console-ok">[12:34:58] ✓ 39 nodes detected</div>
+                <div class="console-line console-ok">[12:35:12] ✓ Network topology formed</div>
+                <div class="console-line">[12:35:45] → Devices 2-40 synchronized</div>
+                <div class="console-line">[12:36:00] → Firmware deployment ready</div>
+                <div class="console-line console-ok">[12:36:30] ✓ All devices joined network</div>
+                <div class="console-line">[12:37:00] → Network metrics collected</div>
+            </div>
+        </section>
+
+        <!-- Config Section -->
+        <section id="config">
+            <h2>⚙️ Configuration</h2>
+
+            <div class="card">
+                <h3>Network Settings</h3>
+                <div class="input-group">
+                    <label>Channel
+                        <input type="text" value="26" readonly>
+                    </label>
+                    <label>PAN ID
+                        <input type="text" value="0xABCD" readonly>
+                    </label>
+                    <label>TX Power
+                        <input type="text" value="+3 dBm" readonly>
+                    </label>
+                    <label>Polling Rate
+                        <input type="text" value="1000ms" readonly>
+                    </label>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>WiNDS Lab - 6TiSCH Testbed Platform © 2024</p>
+        <p style="font-size: 12px; margin-top: 8px;">Wireless Sensor Network Deployment System</p>
+    </footer>
 
     <script>
-        const $ = (s, el = document) => el.querySelector(s);
-        const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+        // Generate device data
+        const devices = Array.from({length: 40}, (_, i) => ({
+            id: i + 1,
+            name: i === 0 ? 'Border Router' : `Node ${i}`,
+            status: Math.random() > 0.1 ? 'online' : 'offline',
+            gw: i === 0 ? 0 : Math.ceil(i / 5),
+            rssi: -45 - Math.random() * 40,
+            rank: Math.floor(Math.random() * 1000)
+        }));
 
-        const STATE = {
-            page: 'overview',
-            svgMap: null,
-            devices: new Map(),
-            brFlashed: false,
-            nodesFlashed: new Set(),
-            networkRunning: false,
-            experimentRunning: false,
-            playbackTime: 0,
-            playbackPaused: false,
-            logs: [],
-            showLinks: false,
-            mapScale: 1,
-            mapPanX: 0,
-            mapPanY: 0
-        };
-
-        // IIT (ISM) Dhanbad campus device coordinates (1600x1400 canvas, within campus)
-        // Campus bounds for yellow area (approximate)
-        const CAMPUS_BOUNDS = { minX: 300, maxX: 1300, minY: 400, maxY: 1200 };
-
-        function randomInCampus() {
-            return {
-                x: Math.random() * (CAMPUS_BOUNDS.maxX - CAMPUS_BOUNDS.minX) + CAMPUS_BOUNDS.minX,
-                y: Math.random() * (CAMPUS_BOUNDS.maxY - CAMPUS_BOUNDS.minY) + CAMPUS_BOUNDS.minY
-            };
-        }
-
-        function createDeviceData() {
-            const devices = [
-                { id: 1, name: "Border Router", gw: 0, role: "root", x: 800, y: 700, selected: true }
-            ];
-
-            for (let i = 2; i <= 40; i++) {
-                const pos = randomInCampus();
-                const gw = Math.ceil((i - 2) / 5) + 1;
-                devices.push({
-                    id: i,
-                    name: `Node ${i}`,
-                    gw,
-                    role: "node",
-                    x: pos.x,
-                    y: pos.y,
-                    selected: false
-                });
-            }
-            return devices;
-        }
-
-        const DEVICE_DATA = createDeviceData();
-
-        const SAMPLE_LOGS = [
-            '26000 ID:1 [INFO: TSCH      ] scanning on channel 26',
-            '26000 ID:1 [INFO: Main      ] Starting Contiki-NG-develop/v5.2-284',
-            '382000 ID:1 [INFO: RPL       ] created DAG with instance ID 0, DAG ID fd00::201:1:1:1',
-            '4247128 ID:2 [WARN: RPL       ] just joined, no parent yet, setting timer'
-        ];
-
-        DEVICE_DATA.forEach(d => {
-            STATE.devices.set(d.id, { ...d, status: 'offline', parent: null, rank: null, element: null });
-        });
-
-        $$('#nav a').forEach(a => {
-            a.addEventListener('click', (e) => {
+        // Navigation
+        document.querySelectorAll('nav a').forEach(link => {
+            link.addEventListener('click', (e) => {
                 e.preventDefault();
-                goTo(a.dataset.page);
+                const section = link.dataset.section;
+                document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+                link.classList.add('active');
+                document.getElementById(section).scrollIntoView({ behavior: 'smooth' });
             });
         });
 
-        function goTo(page) {
-            STATE.page = page;
-            $$('#nav a').forEach(a => a.classList.toggle('active', a.dataset.page === page));
-            render();
-        }
-
-        function render() {
-            const main = $('#main');
-            main.innerHTML = '';
-
-            switch (STATE.page) {
-                case 'overview': renderOverview(main); break;
-                case 'devices': renderDevices(main); break;
-                case 'firmware': renderFirmware(main); break;
-                case 'campus': renderCampus(main); break;
-                case 'logs': renderLogs(main); break;
-                case 'metrics': renderMetrics(main); break;
-            }
-        }
-
-        function renderOverview(main) {
-            const br = STATE.devices.get(1);
-            const selectedNodes = Array.from(STATE.devices.values()).filter(d => d.id !== 1 && d.selected).map(d => d.id).join(', ');
-            const selectedCount = Array.from(STATE.devices.values()).filter(d => d.id !== 1 && d.selected).length;
-
-            main.innerHTML = `
-                <div class="page-head"><h1>Firmware Deployment & Experiment Control</h1></div>
-
-                <div class="section">
-                    <h2>Border Router (Device 1)</h2>
-                    <div class="cols">
-                        <div>
-                            <label>Firmware<select id="br-fw"><option>BR - CC26x2R1</option></select></label>
-                            <label>Mode<select id="br-mode"><option>Erase & Flash</option></select></label>
-                            <button class="primary" onclick="flashBR()" ${STATE.brFlashed ? 'disabled' : ''}>⚡ Flash Border Router</button>
-                            <div id="br-status" class="muted small" style="margin-top: 8px;">${STATE.brFlashed ? '✓ Flashed' : 'Ready'}</div>
-                            <div class="progress-bar" id="br-progress-bar" style="${STATE.brFlashed ? 'display: none;' : ''}">
-                                <div class="progress-fill" id="br-progress"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="section">
-                    <h2>Sensor Nodes (Devices 2-40)</h2>
-                    <div style="margin-bottom: 12px;">
-                        <button onclick="selectAll()">Select All</button>
-                        <button onclick="deselectAll()">Deselect All</button>
-                        <span class="muted small" style="margin-left: 12px;">${selectedCount}/39 selected</span>
-                    </div>
-                    <div id="node-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; margin-bottom: 12px;">
-                    </div>
-                    <div>
-                        <button class="primary" onclick="flashNodes()" ${selectedCount === 0 ? 'disabled' : ''}>⚡ Flash Selected Nodes</button>
-                        <div class="progress-bar" id="node-progress-bar" style="display: none;">
-                            <div class="progress-fill" id="node-progress"></div>
-                        </div>
-                        <div id="node-status" class="muted small" style="margin-top: 8px;">Ready</div>
-                    </div>
-                </div>
-
-                <div class="section">
-                    <h2>Network Control</h2>
-                    <button class="primary" onclick="startNetwork()" ${!STATE.brFlashed || selectedCount === 0 ? 'disabled' : ''}>▶ Start Network</button>
-                    <button onclick="stopNetwork()" ${!STATE.networkRunning ? 'disabled' : ''}>⏹ Stop Network</button>
-                    <span class="muted" style="margin-left: 20px;">Status: <span id="net-status">${STATE.networkRunning ? 'Running' : 'Stopped'}</span></span>
-                </div>
+        // Populate devices table
+        const devicesTable = document.getElementById('devices-table');
+        devices.forEach(d => {
+            const row = devicesTable.insertRow();
+            row.innerHTML = `
+                <td><strong>${d.id}</strong></td>
+                <td>${d.name}</td>
+                <td>${d.gw}</td>
+                <td><span class="badge ${d.status === 'online' ? 'ok' : 'offline'}">${d.status}</span></td>
+                <td>${d.rssi.toFixed(0)} dBm</td>
+                <td>${d.rank}</td>
             `;
+        });
 
-            // Render node grid
-            const nodeGrid = $('#node-grid');
-            for (let id = 2; id <= 40; id++) {
-                const d = STATE.devices.get(id);
-                const btn = document.createElement('button');
-                btn.textContent = `Node ${id}`;
-                btn.style.padding = '8px';
-                btn.style.fontSize = '12px';
-                btn.style.cursor = 'pointer';
-                btn.classList.toggle('primary', d.selected);
-                btn.onclick = () => toggleNodeSelection(id);
-                nodeGrid.appendChild(btn);
-            }
+        // Populate topology table
+        const topologyTable = document.getElementById('topology-table');
+        for (let i = 1; i <= 7; i++) {
+            const row = topologyTable.insertRow();
+            row.innerHTML = `
+                <td>GW ${i}</td>
+                <td>${4 + (i < 3 ? 1 : 0)} nodes</td>
+                <td>${i * 256}</td>
+                <td><span class="badge ok">healthy</span></td>
+            `;
         }
 
-        function renderDevices(main) {
-            let html = `<div class="page-head"><h1>Device Management</h1></div><div class="section">
-                <table><thead><tr><th>ID</th><th>Name</th><th>GW</th><th>Status</th><th>Parent</th></tr></thead><tbody>`;
+        // Charts
+        const statusCtx = document.getElementById('statusChart').getContext('2d');
+        const online = devices.filter(d => d.status === 'online').length;
 
-            for (const d of STATE.devices.values()) {
-                const cls = d.status === 'joined' ? 'pill ok' : d.status === 'offline' ? 'pill off' : 'pill busy';
-                html += `<tr><td><b>${d.id}</b></td><td>${d.name}</td><td>GW${d.gw}</td>
-                    <td><span class="${cls}">${d.status}</span></td><td>${d.parent || '-'}</td></tr>`;
-            }
-
-            html += `</tbody></table></div>`;
-            main.innerHTML = html;
-        }
-
-        function renderFirmware(main) {
-            main.innerHTML = `<div class="page-head"><h1>Firmware Management</h1></div>
-                <div class="section">
-                    <h3>📦 Available Firmwares</h3>
-                    <table style="width: 100%;">
-                        <thead>
-                            <tr>
-                                <th>#</th>
-                                <th>Name</th>
-                                <th>Fits</th>
-                                <th>Format</th>
-                                <th>Size</th>
-                                <th>SHA-256</th>
-                                <th>Owner</th>
-                                <th>Uploaded</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>1</td>
-                                <td><strong>BR - CC26x2R1</strong></td>
-                                <td><span class="pill ok">Border Router</span></td>
-                                <td>elf</td>
-                                <td>256 KB</td>
-                                <td><code style="font-size: 10px;">a1b2c3d4...</code></td>
-                                <td>admin</td>
-                                <td>Dec 16, 2024</td>
-                            </tr>
-                            <tr>
-                                <td>2</td>
-                                <td><strong>Contiki-NG v5.2</strong></td>
-                                <td><span class="pill busy">Sensor Nodes</span></td>
-                                <td>elf</td>
-                                <td>512 KB</td>
-                                <td><code style="font-size: 10px;">e5f6g7h8...</code></td>
-                                <td>admin</td>
-                                <td>Dec 15, 2024</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <div class="section">
-                    <h3>🚀 Deploy Firmware</h3>
-                    <div class="cols">
-                        <div>
-                            <label>Select Firmware
-                                <select id="fw-select" style="width: 100%; margin-top: 4px;">
-                                    <option value="1">BR - CC26x2R1 (Border Router)</option>
-                                    <option value="2" selected>Contiki-NG v5.2 (Sensor Nodes)</option>
-                                </select>
-                            </label>
-                        </div>
-                        <div>
-                            <label>Target Device(s)
-                                <select style="width: 100%; margin-top: 4px;">
-                                    <option>All Nodes (2-40)</option>
-                                    <option>Border Router Only (1)</option>
-                                    <option>Custom Range...</option>
-                                </select>
-                            </label>
-                        </div>
-                    </div>
-                    <div style="margin-top: 15px;">
-                        <button class="primary" onclick="deployFirmwareDemo()">🚀 Deploy to Device</button>
-                        <button onclick="verifyFirmware()">✓ Verify</button>
-                    </div>
-                </div>
-
-                <div class="section">
-                    <h3>📋 Recent Deployments</h3>
-                    <div style="font-size: 13px; line-height: 2;">
-                        <div style="padding: 8px; background: #f0f0f0; border-radius: 4px; margin-bottom: 8px;">
-                            <strong>✓ Device 1</strong> - BR - CC26x2R1 deployed <span class="muted small">(2 hours ago)</span>
-                        </div>
-                        <div style="padding: 8px; background: #f0f0f0; border-radius: 4px; margin-bottom: 8px;">
-                            <strong>✓ Devices 2-40</strong> - Contiki-NG v5.2 deployed <span class="muted small">(1 hour ago)</span>
-                        </div>
-                        <div style="padding: 8px; background: #e8f5e9; border-radius: 4px;">
-                            <strong>✓ Network Status</strong> - 39 nodes joined, 1 border router active <span class="muted small">(running)</span>
-                        </div>
-                    </div>
-                </div>`;
-        }
-
-        function deployFirmwareDemo() {
-            addLog('[FIRMWARE] Firmware deployment initiated');
-            addLog('[FIRMWARE] Flashing devices with selected firmware');
-            setTimeout(() => addLog('[FIRMWARE] Deployment completed successfully'), 2000);
-        }
-
-        function verifyFirmware() {
-            addLog('[VERIFY] Verifying firmware integrity');
-            setTimeout(() => addLog('[VERIFY] All devices verified ✓'), 1500);
-        }
-
-        function renderCampus(main) {
-            main.innerHTML = `<div class="page-head"><h1>Campus Network Map - IIT (ISM) Dhanbad</h1></div>
-                <div class="map-controls">
-                    <button onclick="zoomToFit()">🔍 Fit All</button>
-                    <button onclick="toggleLinks()" id="link-btn">🔗 Links: Off</button>
-                    <button onclick="randomizeDevices()">🎲 Randomize Devices</button>
-                    <span class="muted small">40 devices deployed | Network formation in progress</span>
-                </div>
-                <div id="mapContainer"></div>`;
-
-            setTimeout(() => initSVGMap(), 100);
-        }
-
-        function renderLogs(main) {
-            main.innerHTML = `<div class="page-head"><h1>Experimental Live Log</h1></div>
-                <div class="section">
-                    <div style="margin-bottom: 12px;">
-                        <button onclick="clearLogs()">Clear</button>
-                        <button onclick="togglePauseLogs()" id="pause-btn">Pause</button>
-                    </div>
-                    <div id="console" class="console"></div>
-                </div>`;
-
-            updateConsole();
-        }
-
-        function renderMetrics(main) {
-            main.innerHTML = `<div class="page-head"><h1>Performance Analysis</h1></div>
-                <div class="cols">
-                    <div class="section">
-                        <h3>Packet Delivery</h3>
-                        <div style="font-size: 32px; color: var(--brand); margin: 10px 0;">95.2%</div>
-                        <div class="small muted">PDR</div>
-                    </div>
-                    <div class="section">
-                        <h3>Latency</h3>
-                        <div style="font-size: 32px; color: var(--brand); margin: 10px 0;">52ms</div>
-                        <div class="small muted">End-to-End</div>
-                    </div>
-                </div>`;
-        }
-
-        let draggedDevice = null;
-        let dragOffset = { x: 0, y: 0 };
-
-        function initSVGMap() {
-            if (STATE.svgMap) return;
-
-            const container = $('#mapContainer');
-            container.innerHTML = `<div class="map-wrapper"><img src="map.png" alt="Campus Map"></div>`;
-
-            const wrapper = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-            wrapper.setAttribute('class', 'campus-map');
-            wrapper.setAttribute('viewBox', '0 0 1600 1400');
-            wrapper.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-
-            // Add links layer
-            const linksGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-            linksGroup.setAttribute('id', 'links-group');
-            wrapper.appendChild(linksGroup);
-
-            // Add devices layer
-            const devicesGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-            devicesGroup.setAttribute('id', 'devices-group');
-
-            wrapper.appendChild(devicesGroup);
-
-                    // Position devices from DEVICE_DATA coordinates on the actual campus
-                    for (const d of STATE.devices.values()) {
-                        const color = d.role === 'root' ? '#7A52B3' : d.status === 'joined' ? '#17935B' : '#9AA6B2';
-
-                        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-                        g.setAttribute('class', 'device-marker');
-                        g.setAttribute('id', `device-${d.id}`);
-                        g.style.cursor = 'grab';
-
-                        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-                        circle.setAttribute('cx', d.x);
-                        circle.setAttribute('cy', d.y);
-                        circle.setAttribute('r', d.role === 'root' ? 12 : 8);
-                        circle.setAttribute('fill', color);
-                        g.appendChild(circle);
-
-                        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-                        label.setAttribute('class', 'device-label');
-                        label.setAttribute('x', d.x);
-                        label.setAttribute('y', d.y - 20);
-                        label.textContent = `${d.id}`;
-                        g.appendChild(label);
-
-                        // Add drag handlers
-                        g.addEventListener('mousedown', (e) => startDrag(e, d, circle, label));
-                        g.addEventListener('touchstart', (e) => startDrag(e, d, circle, label));
-
-                        devicesGroup.appendChild(g);
-                        d.element = { g, circle, label };
-                    }
-
-                    // Global drag handlers
-                    document.addEventListener('mousemove', (e) => handleDragMove(e, wrapper));
-                    document.addEventListener('touchmove', (e) => handleDragMove(e, wrapper));
-                    document.addEventListener('mouseup', stopDrag);
-                    document.addEventListener('touchend', stopDrag);
-
-                    wrapper.addEventListener('wheel', (e) => {
-                        e.preventDefault();
-                        STATE.mapScale *= e.deltaY > 0 ? 0.9 : 1.1;
-                        STATE.mapScale = Math.max(0.5, Math.min(3, STATE.mapScale));
-                        updateMapTransform();
-                    });
-
-                    container.appendChild(wrapper);
-                    STATE.svgMap = wrapper;
-                    updateMapLinks();
-                })
-                .catch(e => {
-                    console.error('Failed to load campus map:', e);
-
-                    // Create fallback map with campus background
-                    const wrapper = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-                    wrapper.setAttribute('class', 'campus-map');
-                    wrapper.setAttribute('viewBox', '0 0 1600 1400');
-                    wrapper.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-
-                    // Background
-                    const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-                    bg.setAttribute('width', 1600);
-                    bg.setAttribute('height', 1400);
-                    bg.setAttribute('fill', '#f9f9f9');
-                    wrapper.appendChild(bg);
-
-                    // Campus bounds rectangle (visual guide)
-                    const campusBounds = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-                    campusBounds.setAttribute('x', CAMPUS_BOUNDS.minX);
-                    campusBounds.setAttribute('y', CAMPUS_BOUNDS.minY);
-                    campusBounds.setAttribute('width', CAMPUS_BOUNDS.maxX - CAMPUS_BOUNDS.minX);
-                    campusBounds.setAttribute('height', CAMPUS_BOUNDS.maxY - CAMPUS_BOUNDS.minY);
-                    campusBounds.setAttribute('fill', '#faf6e4');
-                    campusBounds.setAttribute('stroke', '#ddd');
-                    campusBounds.setAttribute('stroke-width', 2);
-                    wrapper.appendChild(campusBounds);
-
-                    const linksGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-                    linksGroup.setAttribute('id', 'links-group');
-                    wrapper.appendChild(linksGroup);
-
-                    const devicesGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-                    devicesGroup.setAttribute('id', 'devices-group');
-
-                    for (const d of STATE.devices.values()) {
-                        const color = d.role === 'root' ? '#7A52B3' : d.status === 'joined' ? '#17935B' : '#9AA6B2';
-                        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-                        g.setAttribute('class', 'device-marker');
-                        g.setAttribute('id', `device-${d.id}`);
-                        g.style.cursor = 'grab';
-
-                        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-                        circle.setAttribute('cx', d.x);
-                        circle.setAttribute('cy', d.y);
-                        circle.setAttribute('r', d.role === 'root' ? 12 : 8);
-                        circle.setAttribute('fill', color);
-                        g.appendChild(circle);
-
-                        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-                        label.setAttribute('class', 'device-label');
-                        label.setAttribute('x', d.x);
-                        label.setAttribute('y', d.y - 20);
-                        label.textContent = `${d.id}`;
-                        g.appendChild(label);
-
-                        g.addEventListener('mousedown', (e) => startDrag(e, d, circle, label));
-                        g.addEventListener('touchstart', (e) => startDrag(e, d, circle, label));
-                        devicesGroup.appendChild(g);
-                        d.element = { g, circle, label };
-                    }
-
-                    wrapper.appendChild(devicesGroup);
-                    container.innerHTML = '';
-                    container.appendChild(wrapper);
-                    STATE.svgMap = wrapper;
-
-                    wrapper.addEventListener('wheel', (e) => {
-                        e.preventDefault();
-                        STATE.mapScale *= e.deltaY > 0 ? 0.9 : 1.1;
-                        STATE.mapScale = Math.max(0.5, Math.min(3, STATE.mapScale));
-                        updateMapTransform();
-                    });
-
-                    document.addEventListener('mousemove', (e) => handleDragMove(e, wrapper));
-                    document.addEventListener('touchmove', (e) => handleDragMove(e, wrapper));
-                    document.addEventListener('mouseup', stopDrag);
-                    document.addEventListener('touchend', stopDrag);
-
-                    addLog('[MAP] Using fallback map mode (all interactive features available)');
-                });
-        }
-
-        function startDrag(e, device, circle, label) {
-            e.preventDefault();
-            draggedDevice = { device, circle, label };
-            const svg = STATE.svgMap;
-            const rect = svg.getBoundingClientRect();
-            const x = (e.clientX || e.touches?.[0]?.clientX || 0) - rect.left;
-            const y = (e.clientY || e.touches?.[0]?.clientY || 0) - rect.top;
-            dragOffset = { x: x - device.x, y: y - device.y };
-            if (e.target.style) e.target.style.cursor = 'grabbing';
-        }
-
-        function handleDragMove(e, svg) {
-            if (!draggedDevice) return;
-            const rect = svg.getBoundingClientRect();
-            const x = (e.clientX || e.touches?.[0]?.clientX || 0) - rect.left;
-            const y = (e.clientY || e.touches?.[0]?.clientY || 0) - rect.top;
-
-            draggedDevice.device.x = x - dragOffset.x;
-            draggedDevice.device.y = y - dragOffset.y;
-
-            draggedDevice.circle.setAttribute('cx', draggedDevice.device.x);
-            draggedDevice.circle.setAttribute('cy', draggedDevice.device.y);
-            draggedDevice.label.setAttribute('x', draggedDevice.device.x);
-            draggedDevice.label.setAttribute('y', draggedDevice.device.y - 20);
-
-            updateMapLinks();
-        }
-
-        function stopDrag() {
-            if (draggedDevice && draggedDevice.circle) {
-                draggedDevice.circle.style.cursor = 'pointer';
-            }
-            draggedDevice = null;
-        }
-
-        function randomizeDevices() {
-            for (let i = 2; i <= 40; i++) {
-                const device = STATE.devices.get(i);
-                if (device && device.element) {
-                    const pos = randomInCampus();
-                    device.x = pos.x;
-                    device.y = pos.y;
-                    device.element.circle.setAttribute('cx', pos.x);
-                    device.element.circle.setAttribute('cy', pos.y);
-                    device.element.label.setAttribute('x', pos.x);
-                    device.element.label.setAttribute('y', pos.y - 20);
+        new Chart(statusCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Online', 'Offline'],
+                datasets: [{
+                    data: [online, devices.length - online],
+                    backgroundColor: ['#17935B', '#E74C3C'],
+                    borderColor: '#FFFFFF',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: var(--text) } }
                 }
             }
-            updateMapLinks();
-            addLog('[MAP] Devices randomized on campus');
-        }
+        });
 
-        function updateMapTransform() {
-            if (!STATE.svgMap) return;
-            const g = STATE.svgMap.querySelector('#devices-group').parentElement;
-            g.style.transform = `scale(${STATE.mapScale}) translate(${STATE.mapPanX}px, ${STATE.mapPanY}px)`;
-        }
-
-        function zoomToFit() {
-            STATE.mapScale = 1;
-            STATE.mapPanX = 0;
-            STATE.mapPanY = 0;
-            updateMapTransform();
-        }
-
-        function toggleLinks() {
-            STATE.showLinks = !STATE.showLinks;
-            $('#link-btn').textContent = STATE.showLinks ? '🔗 Links: On' : '🔗 Links: Off';
-            updateMapLinks();
-        }
-
-        function updateMapLinks() {
-            if (!STATE.svgMap) return;
-            const linksGroup = STATE.svgMap.querySelector('#links-group');
-            linksGroup.innerHTML = '';
-
-            if (!STATE.showLinks || !STATE.networkRunning) return;
-
-            for (const d of STATE.devices.values()) {
-                if (d.parent && STATE.devices.has(d.parent)) {
-                    const parent = STATE.devices.get(d.parent);
-                    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-                    line.setAttribute('class', 'device-link');
-                    line.setAttribute('x1', d.x);
-                    line.setAttribute('y1', d.y);
-                    line.setAttribute('x2', parent.x);
-                    line.setAttribute('y2', parent.y);
-                    linksGroup.appendChild(line);
+        const metricsCtx = document.getElementById('metricsChart').getContext('2d');
+        new Chart(metricsCtx, {
+            type: 'line',
+            data: {
+                labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00', '24:00'],
+                datasets: [{
+                    label: 'PDR (%)',
+                    data: [92, 93, 95, 96, 94, 95, 95.2],
+                    borderColor: '#17935B',
+                    backgroundColor: 'rgba(23, 147, 91, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: '#2C3E50' } }
+                },
+                scales: {
+                    y: { ticks: { color: '#7F8C8D' }, grid: { color: '#E0E6ED' } },
+                    x: { ticks: { color: '#7F8C8D' }, grid: { color: '#E0E6ED' } }
                 }
             }
+        });
+
+        function deployFirmware() {
+            alert('✓ Firmware deployment initiated!');
         }
-
-        function toggleNodeSelection(id) {
-            const d = STATE.devices.get(id);
-            if (d) {
-                d.selected = !d.selected;
-                render();
-            }
-        }
-
-        function selectAll() {
-            for (let id = 2; id <= 40; id++) {
-                const d = STATE.devices.get(id);
-                if (d) d.selected = true;
-            }
-            render();
-        }
-
-        function deselectAll() {
-            for (let id = 2; id <= 40; id++) {
-                const d = STATE.devices.get(id);
-                if (d) d.selected = false;
-            }
-            render();
-        }
-
-        function flashBR() {
-            const pbar = $('#br-progress');
-            const pbarContainer = $('#br-progress-bar');
-            pbarContainer.style.display = 'block';
-
-            addLog('[00:00] Flashing Border Router (CC26x2R1)...');
-            let progress = 0;
-
-            const interval = setInterval(() => {
-                progress += Math.random() * 20 + 10;
-                if (progress >= 100) {
-                    progress = 100;
-                    clearInterval(interval);
-                    pbar.style.width = '100%';
-
-                    STATE.brFlashed = true;
-                    const br = STATE.devices.get(1);
-                    br.status = 'joined';
-                    addLog('[00:08] Border Router flashing completed');
-                    addLog('[00:08] Border Router online, waiting for network start');
-
-                    setTimeout(() => {
-                        pbarContainer.style.display = 'none';
-                        render();
-                    }, 500);
-                }
-                pbar.style.width = Math.min(progress, 100) + '%';
-            }, 300);
-        }
-
-        function flashNodes() {
-            const selectedNodes = Array.from(STATE.devices.values()).filter(d => d.id !== 1 && d.selected);
-            if (selectedNodes.length === 0) {
-                alert('Select nodes to flash');
-                return;
-            }
-
-            const pbar = $('#node-progress');
-            const pbarContainer = $('#node-progress-bar');
-            const statusDiv = $('#node-status');
-            pbarContainer.style.display = 'block';
-
-            const nodeIds = selectedNodes.map(d => d.id).join(', ');
-            addLog(`[00:00] Flashing ${selectedNodes.length} nodes: ${nodeIds}`);
-            let progress = 0;
-
-            const interval = setInterval(() => {
-                progress += Math.random() * 20 + 10;
-                if (progress >= 100) {
-                    progress = 100;
-                    clearInterval(interval);
-                    pbar.style.width = '100%';
-
-                    selectedNodes.forEach(d => {
-                        d.status = 'flashed';
-                        STATE.nodesFlashed.add(d.id);
-                    });
-
-                    addLog(`[00:08] ${selectedNodes.length} nodes flashing completed`);
-                    statusDiv.textContent = `${selectedNodes.length} nodes ready to join`;
-
-                    setTimeout(() => {
-                        pbarContainer.style.display = 'none';
-                        render();
-                    }, 500);
-                }
-                pbar.style.width = Math.min(progress, 100) + '%';
-            }, 300);
-        }
-
-        function parseNodeList(str) {
-            const nodes = new Set();
-            const parts = str.split(',').map(p => p.trim());
-            for (const part of parts) {
-                const m = part.match(/^(\d+)-(\d+)$/);
-                if (m) {
-                    for (let i = +m[1]; i <= +m[2]; i++) nodes.add(i);
-                } else if (/^\d+$/.test(part)) {
-                    nodes.add(+part);
-                }
-            }
-            return [...nodes].sort((a, b) => a - b);
-        }
-
-        function startNetwork() {
-            if (!STATE.brFlashed) {
-                alert('Flash Border Router first');
-                return;
-            }
-
-            const flashedNodes = Array.from(STATE.devices.values()).filter(d => d.id !== 1 && d.status === 'flashed');
-            if (flashedNodes.length === 0) {
-                alert('Flash sensor nodes first');
-                return;
-            }
-
-            STATE.networkRunning = true;
-            addLog('[00:00] Border Router starting, waiting for nodes to join...');
-            const br = STATE.devices.get(1);
-            br.status = 'joined';
-            updateDeviceMarker(1);
-
-            // Nodes progressively join the network
-            let nodeIdx = 0;
-            const joinInterval = setInterval(() => {
-                if (nodeIdx < flashedNodes.length && STATE.networkRunning) {
-                    const node = flashedNodes[nodeIdx];
-                    node.status = 'joined';
-                    node.parent = 1;
-                    addLog(`[${String((nodeIdx + 1) * 500).padStart(6, '0')}] ID:${node.id} [INFO: RPL] joined network, parent=${br.id}`);
-                    updateDeviceMarker(node.id);
-                    nodeIdx++;
-                } else {
-                    clearInterval(joinInterval);
-                    if (STATE.networkRunning) {
-                        addLog(`[${String(flashedNodes.length * 500 + 1000).padStart(6, '0')}] Network formed: ${flashedNodes.length} nodes joined`);
-                    }
-                }
-                updateMapLinks();
-                render();
-            }, 300);
-        }
-
-        function updateDeviceMarker(nodeId) {
-            const d = STATE.devices.get(nodeId);
-            if (!d || !d.element) return;
-            const color = d.role === 'root' ? '#7A52B3' : d.status === 'joined' ? '#17935B' : '#9AA6B2';
-            d.element.circle.setAttribute('fill', color);
-        }
-
-        function stopNetwork() {
-            STATE.networkRunning = false;
-            addLog('[00:00] Network stopped');
-            render();
-        }
-
-        function startExperiment() {
-            if (!STATE.networkRunning) {
-                alert('Start network first');
-                return;
-            }
-
-            STATE.experimentRunning = true;
-            STATE.playbackTime = 0;
-            addLog('[00:00] Experiment started');
-
-            const timer = setInterval(() => {
-                if (STATE.experimentRunning && !STATE.playbackPaused) {
-                    STATE.playbackTime += 1;
-                    if (STATE.playbackTime % 5 === 0) {
-                        const nodes = Array.from(STATE.devices.values()).filter(d => d.status === 'joined' && d.role !== 'root');
-                        if (nodes.length > 0) {
-                            const src = nodes[Math.floor(Math.random() * nodes.length)];
-                            addLog(`${String(STATE.playbackTime * 1000).padStart(8, '0')} ID:${src.id} [INFO: TSCH] packet sent`);
-                        }
-                    }
-
-                    if (STATE.playbackTime >= 300) {
-                        stopExperiment();
-                    }
-                } else if (!STATE.experimentRunning) {
-                    clearInterval(timer);
-                }
-            }, 100);
-        }
-
-        function stopExperiment() {
-            STATE.experimentRunning = false;
-            STATE.playbackPaused = false;
-            addLog('[00:00] Experiment stopped');
-        }
-
-        function addLog(msg) {
-            STATE.logs.push(msg);
-            if (STATE.logs.length > 1000) STATE.logs.shift();
-            updateConsole();
-        }
-
-        function updateConsole() {
-            const c = $('#console');
-            if (!c) return;
-            c.textContent = STATE.logs.join('\n');
-            c.scrollTop = c.scrollHeight;
-        }
-
-        function clearLogs() { STATE.logs = []; updateConsole(); }
-        function togglePauseLogs() {
-            STATE.playbackPaused = !STATE.playbackPaused;
-            $('#pause-btn').textContent = STATE.playbackPaused ? 'Resume' : 'Pause';
-        }
-
-        SAMPLE_LOGS.forEach(addLog);
-        render();
     </script>
 </body>
 </html>
