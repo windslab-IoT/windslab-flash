@@ -1,0 +1,359 @@
+/**
+ * WiNDS-Lab Topology Renderer
+ * SVG-based campus map with integrated network topology visualization
+ * Uses fixed device coordinates within SVG viewBox (0 0 1600 1400)
+ */
+
+class TopologyRenderer {
+    constructor(svgId, appState) {
+        this.svg = document.getElementById(svgId);
+        this.appState = appState;
+        this.container = this.svg.parentElement;
+
+        // SVG viewBox coordinates
+        this.viewBoxWidth = 1600;
+        this.viewBoxHeight = 1400;
+
+        // Zoom and pan state
+        this.zoom = 1;
+        this.panX = 0;
+        this.panY = 0;
+        this.minZoom = 0.5;
+        this.maxZoom = 8;
+
+        // Device positions in SVG viewBox coordinates (0-1600, 0-1400)
+        this.deviceCoordinates = this.initializeDeviceCoordinates();
+
+        // SVG groups for layering
+        this.setup();
+        this.attachEventListeners();
+    }
+
+    initializeDeviceCoordinates() {
+        // Map 40 devices to fixed positions within campus (normalized to viewBox)
+        const coords = {};
+
+        // BR (Node 1) - Center of campus
+        coords[1] = { x: 800, y: 700, role: 'br' };
+
+        // Level 2: 5 Relays distributed around campus
+        coords[2] = { x: 450, y: 300, role: 'relay' };   // NW
+        coords[3] = { x: 700, y: 250, role: 'relay' };   // N
+        coords[4] = { x: 1000, y: 300, role: 'relay' };  // NE
+        coords[5] = { x: 400, y: 950, role: 'relay' };   // SW
+        coords[6] = { x: 1200, y: 1000, role: 'relay' }; // SE
+
+        // Level 3: Sub-relays and leaves for Relay 1 (nodes 7-13)
+        coords[7] = { x: 350, y: 400, role: 'relay' };
+        coords[8] = { x: 450, y: 500, role: 'relay' };
+        coords[9] = { x: 300, y: 450, role: 'sensor' };
+        coords[10] = { x: 400, y: 550, role: 'sensor' };
+        coords[11] = { x: 500, y: 350, role: 'sensor' };
+        coords[12] = { x: 550, y: 400, role: 'sensor' };
+        coords[13] = { x: 350, y: 300, role: 'sensor' };
+
+        // Level 3: Sub-relays and leaves for Relay 2 (nodes 14-20)
+        coords[14] = { x: 650, y: 150, role: 'relay' };
+        coords[15] = { x: 750, y: 150, role: 'relay' };
+        coords[16] = { x: 600, y: 100, role: 'sensor' };
+        coords[17] = { x: 700, y: 100, role: 'sensor' };
+        coords[18] = { x: 800, y: 200, role: 'sensor' };
+        coords[19] = { x: 650, y: 300, role: 'sensor' };
+        coords[20] = { x: 750, y: 300, role: 'sensor' };
+
+        // Level 3: Sub-relays and leaves for Relay 3 (nodes 21-27)
+        coords[21] = { x: 950, y: 150, role: 'relay' };
+        coords[22] = { x: 1050, y: 150, role: 'relay' };
+        coords[23] = { x: 900, y: 100, role: 'sensor' };
+        coords[24] = { x: 1000, y: 100, role: 'sensor' };
+        coords[25] = { x: 1150, y: 150, role: 'sensor' };
+        coords[26] = { x: 950, y: 350, role: 'sensor' };
+        coords[27] = { x: 1050, y: 350, role: 'sensor' };
+
+        // Level 3: Sub-relays and leaves for Relay 4 (nodes 28-34)
+        coords[28] = { x: 300, y: 1050, role: 'relay' };
+        coords[29] = { x: 400, y: 1050, role: 'relay' };
+        coords[30] = { x: 250, y: 1100, role: 'sensor' };
+        coords[31] = { x: 350, y: 1100, role: 'sensor' };
+        coords[32] = { x: 150, y: 900, role: 'sensor' };
+        coords[33] = { x: 500, y: 900, role: 'sensor' };
+        coords[34] = { x: 300, y: 1150, role: 'sensor' };
+
+        // Level 3: Sub-relays and leaves for Relay 5 (nodes 35-40)
+        coords[35] = { x: 1150, y: 1100, role: 'relay' };
+        coords[36] = { x: 1250, y: 1100, role: 'relay' };
+        coords[37] = { x: 1100, y: 1150, role: 'sensor' };
+        coords[38] = { x: 1200, y: 1150, role: 'sensor' };
+        coords[39] = { x: 1300, y: 950, role: 'sensor' };
+        coords[40] = { x: 1200, y: 850, role: 'sensor' };
+
+        return coords;
+    }
+
+    setup() {
+        // Create SVG groups for layers
+        const svg = this.svg;
+
+        // Links layer (drawn first, behind nodes)
+        this.linksGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        this.linksGroup.setAttribute('id', 'links-group');
+        svg.appendChild(this.linksGroup);
+
+        // Nodes layer
+        this.nodesGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        this.nodesGroup.setAttribute('id', 'nodes-group');
+        svg.appendChild(this.nodesGroup);
+
+        // Set viewport to match campus
+        this.updateViewport();
+    }
+
+    attachEventListeners() {
+        // Mouse wheel zoom
+        this.svg.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const factor = e.deltaY > 0 ? 0.9 : 1.1;
+            this.zoomTo(this.zoom * factor, e.clientX, e.clientY);
+        });
+
+        // Drag to pan
+        let isPanning = false;
+        let startX, startY, startPanX, startPanY;
+
+        this.svg.addEventListener('mousedown', (e) => {
+            isPanning = true;
+            startX = e.clientX;
+            startY = e.clientY;
+            startPanX = this.panX;
+            startPanY = this.panY;
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (!isPanning) return;
+
+            const dx = (e.clientX - startX) / this.zoom;
+            const dy = (e.clientY - startY) / this.zoom;
+
+            this.pan(startPanX + dx, startPanY + dy);
+        });
+
+        document.addEventListener('mouseup', () => {
+            isPanning = false;
+        });
+
+        // Clicking on device markers
+        this.svg.addEventListener('click', (e) => {
+            if (e.target.dataset.deviceId) {
+                const deviceId = parseInt(e.target.dataset.deviceId);
+                // Trigger device panel opening in main app
+                if (window.app) {
+                    window.app.showDevicePanel(deviceId);
+                }
+            }
+        });
+    }
+
+    updateViewport() {
+        // Set SVG viewBox to match campus
+        this.svg.setAttribute('viewBox', `0 0 ${this.viewBoxWidth} ${this.viewBoxHeight}`);
+        this.svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    }
+
+    zoomTo(newZoom, clientX, clientY) {
+        const rect = this.svg.getBoundingClientRect();
+        const svgX = (clientX - rect.left) / rect.width * this.viewBoxWidth;
+        const svgY = (clientY - rect.top) / rect.height * this.viewBoxHeight;
+
+        // Clamp zoom
+        newZoom = Math.max(this.minZoom, Math.min(this.maxZoom, newZoom));
+
+        // Calculate new pan to keep cursor point constant
+        this.panX = svgX - (svgX - this.panX) * (newZoom / this.zoom);
+        this.panY = svgY - (svgY - this.panY) * (newZoom / this.zoom);
+
+        this.zoom = newZoom;
+        this.constrainPan();
+        this.updateTransform();
+    }
+
+    pan(x, y) {
+        this.panX = x;
+        this.panY = y;
+        this.constrainPan();
+        this.updateTransform();
+    }
+
+    constrainPan() {
+        // Don't let campus disappear from view
+        const scaledWidth = this.viewBoxWidth / this.zoom;
+        const scaledHeight = this.viewBoxHeight / this.zoom;
+
+        this.panX = Math.max(-this.viewBoxWidth * 0.2, Math.min(this.panX, this.viewBoxWidth * 0.8));
+        this.panY = Math.max(-this.viewBoxHeight * 0.2, Math.min(this.panY, this.viewBoxHeight * 0.8));
+    }
+
+    updateTransform() {
+        // Apply transform to both groups
+        const transform = `translate(${-this.panX}, ${-this.panY}) scale(${this.zoom})`;
+        this.linksGroup.setAttribute('transform', transform);
+        this.nodesGroup.setAttribute('transform', transform);
+    }
+
+    render() {
+        this.renderLinks();
+        this.renderNodes();
+    }
+
+    renderLinks() {
+        this.linksGroup.innerHTML = '';
+
+        const parentChildMap = {
+            1: [2, 3, 4, 5, 6],
+            2: [7, 8, 11, 12, 13],
+            3: [14, 15, 18, 19, 20],
+            4: [21, 22, 25, 26, 27],
+            5: [28, 29, 32, 33, 34],
+            6: [35, 36, 39, 40],
+            7: [9],
+            8: [10],
+            14: [16],
+            15: [17],
+            21: [23],
+            22: [24],
+            28: [30],
+            29: [31],
+            35: [37],
+            36: [38]
+        };
+
+        Object.entries(parentChildMap).forEach(([parentId, childIds]) => {
+            const parentDevice = this.appState.devices.get(parseInt(parentId));
+            if (!parentDevice || !parentDevice.joined) return;
+
+            const parentCoord = this.deviceCoordinates[parentId];
+
+            childIds.forEach(childId => {
+                const childDevice = this.appState.devices.get(childId);
+                if (!childDevice || !childDevice.joined) return;
+
+                const childCoord = this.deviceCoordinates[childId];
+
+                // Draw line
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', parentCoord.x);
+                line.setAttribute('y1', parentCoord.y);
+                line.setAttribute('x2', childCoord.x);
+                line.setAttribute('y2', childCoord.y);
+
+                // Color based on link type
+                if (parseInt(parentId) === 1) {
+                    line.setAttribute('stroke', '#FF9800'); // BR to relays
+                    line.setAttribute('stroke-width', '2.5');
+                } else {
+                    line.setAttribute('stroke', '#4CAF50'); // Relay to children
+                    line.setAttribute('stroke-width', '1.5');
+                }
+
+                line.setAttribute('opacity', '0.6');
+                this.linksGroup.appendChild(line);
+            });
+        });
+    }
+
+    renderNodes() {
+        this.nodesGroup.innerHTML = '';
+
+        this.appState.devices.forEach((device) => {
+            const coord = this.deviceCoordinates[device.id];
+            if (!coord) return;
+
+            let radius = 8;
+            let color = '#999';
+            let borderWidth = 1;
+            let borderColor = '#666';
+
+            if (device.id === 1) {
+                radius = 12;
+                color = '#7B2CBF';
+                borderColor = '#5B1FA0';
+                borderWidth = 2.5;
+            } else if (device.role === 'relay') {
+                radius = 9;
+                color = device.joined ? '#FF9800' : '#FFC107';
+                borderColor = '#E67E22';
+                borderWidth = 2;
+            } else {
+                radius = 5;
+                if (this.appState.experimentState === 'running' && device.joined && device.generated > 0) {
+                    color = '#FFA500';
+                } else if (device.joined) {
+                    color = '#17935B';
+                } else {
+                    color = '#CCC';
+                }
+                borderColor = color;
+            }
+
+            // Draw circle
+            const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            circle.setAttribute('cx', coord.x);
+            circle.setAttribute('cy', coord.y);
+            circle.setAttribute('r', radius);
+            circle.setAttribute('fill', color);
+            circle.setAttribute('stroke', borderColor);
+            circle.setAttribute('stroke-width', borderWidth);
+            circle.setAttribute('data-device-id', device.id);
+            circle.style.cursor = 'pointer';
+            this.nodesGroup.appendChild(circle);
+
+            // Draw label
+            const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            text.setAttribute('x', coord.x);
+            text.setAttribute('y', coord.y);
+            text.setAttribute('text-anchor', 'middle');
+            text.setAttribute('dy', '0.3em');
+            text.setAttribute('font-weight', device.id <= 6 ? 'bold' : 'normal');
+            text.setAttribute('font-size', device.id <= 6 ? '10px' : '8px');
+            text.setAttribute('fill', 'white');
+            text.setAttribute('pointer-events', 'none');
+            text.textContent = device.nodeId;
+            this.nodesGroup.appendChild(text);
+
+            // Draw ETX below node
+            const etxText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            etxText.setAttribute('x', coord.x);
+            etxText.setAttribute('y', coord.y + radius + 15);
+            etxText.setAttribute('text-anchor', 'middle');
+            etxText.setAttribute('font-size', '8px');
+            etxText.setAttribute('fill', '#AAA');
+            etxText.setAttribute('pointer-events', 'none');
+            etxText.textContent = `ETX ${device.etx.toFixed(1)}`;
+            this.nodesGroup.appendChild(etxText);
+        });
+    }
+
+    zoomIn() {
+        this.zoomTo(this.zoom * 1.5, this.svg.clientWidth / 2, this.svg.clientHeight / 2);
+    }
+
+    zoomOut() {
+        this.zoomTo(this.zoom / 1.5, this.svg.clientWidth / 2, this.svg.clientHeight / 2);
+    }
+
+    fitAll() {
+        this.zoom = 1;
+        this.panX = 0;
+        this.panY = 0;
+        this.updateTransform();
+    }
+
+    update() {
+        // Called when network state changes
+        this.render();
+    }
+}
+
+// Export for use in HTML
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = TopologyRenderer;
+}

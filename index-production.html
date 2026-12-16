@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>WiNDS-Lab — 6TiSCH Testbed Platform</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <script src="js/topology-renderer.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -939,9 +940,8 @@
                         <button class="map-control-btn" onclick="app.map.zoomIn()" title="Zoom In" style="background: #1B4FBF; color: white; border: none;">+</button>
                         <button class="map-control-btn" onclick="app.map.zoomOut()" title="Zoom Out" style="background: #7B2CBF; color: white; border: none;">-</button>
                         <button class="map-control-btn" onclick="app.map.fitAll()" title="Fit All" style="background: #17935B; color: white; border: none;">◉</button>
-                        <button class="map-control-btn" onclick="app.map.toggleLinks()" title="Toggle Links" style="background: #FF6F00; color: white; border: none;">≈</button>
                     </div>
-                    <canvas id="networkMap" width="1200" height="600" style="display: block; width: 100%; height: 100%; background: linear-gradient(135deg, #E8F4F8 0%, #F0F4F8 100%);"></canvas>
+                    <svg id="networkMap" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1400" style="display: block; width: 100%; height: 600px; background: #0a0e1a;"></svg>
                 </div>
                 <div style="margin-top: 12px; padding: 12px; background: #F5F9FF; border-left: 4px solid #1B4FBF; border-radius: 4px;">
                     <p style="font-size: 12px; margin: 0; line-height: 1.6;">
@@ -2431,8 +2431,29 @@
                 ).join('');
             }
 
-            initializeMap() {
-                this.map = new NetworkMap(document.getElementById('networkMap'), this.appState.devices, this.appState);
+            async initializeMap() {
+                const svg = document.getElementById('networkMap');
+
+                // Load map SVG content
+                try {
+                    const response = await fetch('map-dark.svg');
+                    const svgContent = await response.text();
+                    const parser = new DOMParser();
+                    const svgDoc = parser.parseFromString(svgContent, 'image/svg+xml');
+
+                    // Insert map SVG as background layer
+                    const mapGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                    mapGroup.setAttribute('id', 'map-background');
+                    mapGroup.setAttribute('opacity', '0.9');
+                    mapGroup.innerHTML = svgDoc.documentElement.innerHTML;
+                    svg.insertBefore(mapGroup, svg.firstChild);
+                } catch (err) {
+                    console.warn('Campus map SVG not available:', err);
+                }
+
+                // Initialize topology renderer
+                this.map = new TopologyRenderer('networkMap', this.appState);
+                this.map.render();
             }
 
             updateMap() {
@@ -2594,157 +2615,8 @@
         }
 
         /**
-         * Network Map Canvas Renderer
+         * SVG-based Topology Renderer (see js/topology-renderer.js)
          */
-        class NetworkMap {
-            constructor(canvas, devices, appState) {
-                this.canvas = canvas;
-                this.container = canvas.parentElement;
-                this.devices = devices;
-                this.appState = appState;
-                this.zoom = 1;
-                this.panX = 0;
-                this.panY = 0;
-                this.showLinks = true;
-                this.selectedNode = null;
-
-                // Initialize context
-                this.ctx = canvas.getContext('2d');
-                if (!this.ctx) {
-                    console.error('Failed to get canvas context');
-                    return;
-                }
-
-                // Set canvas size from container
-                this.resizeCanvas();
-
-                // Add event listeners
-                this.canvas.addEventListener('click', (e) => this.handleClick(e));
-                this.canvas.addEventListener('wheel', (e) => this.handleWheel(e));
-
-                window.addEventListener('resize', () => this.resizeCanvas());
-
-                // Initial render
-                setTimeout(() => this.render(), 50);
-            }
-
-            resizeCanvas() {
-                if (!this.container) return;
-
-                const width = this.container.clientWidth || 1200;
-                const height = this.container.clientHeight || 600;
-
-                if (width > 0 && height > 0) {
-                    this.canvas.width = width;
-                    this.canvas.height = height;
-                    this.ctx = this.canvas.getContext('2d');
-                    if (this.ctx) {
-                        this.render();
-                    }
-                }
-            }
-
-            render() {
-                if (!this.ctx || !this.canvas) return;
-
-                try {
-                    // Clear canvas with gradient
-                    const gradient = this.ctx.createLinearGradient(0, 0, this.canvas.width, this.canvas.height);
-                    gradient.addColorStop(0, '#E8F4F8');
-                    gradient.addColorStop(1, '#F0F4F8');
-                    this.ctx.fillStyle = gradient;
-                    this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-
-                    // Draw campus map background
-                    this.drawCampusMap();
-
-                    // Draw border
-                    this.ctx.strokeStyle = '#1B4FBF';
-                    this.ctx.lineWidth = 2;
-                    this.ctx.strokeRect(0, 0, this.canvas.width, this.canvas.height);
-
-                    // Save context state
-                    this.ctx.save();
-                    this.ctx.translate(this.panX, this.panY);
-                    this.ctx.scale(this.zoom, this.zoom);
-
-                    // Draw network overlay
-                    if (this.showLinks) {
-                        this.drawLinks();
-                    }
-
-                    this.drawDevices();
-
-                    // Restore context
-                    this.ctx.restore();
-                } catch (e) {
-                    console.error('Canvas render error:', e);
-                }
-            }
-
-            drawCampusMap() {
-                if (!this.ctx) return;
-
-                // Load IIT ISM dark SVG map from Winds-Lab repository
-                if (!this.campusMapImage) {
-                    this.campusMapImage = new Image();
-                    this.campusMapImage.crossOrigin = "anonymous";
-
-                    // Load from GitHub (IIT ISM map-dark.svg)
-                    this.campusMapImage.src = 'https://raw.githubusercontent.com/Winds-Lab/winds_testbed_site/main/map-dark.svg';
-
-                    this.campusMapImage.onload = () => {
-                        if (this.ctx) {
-                            // Draw SVG map centered and scaled
-                            const imgWidth = this.campusMapImage.width || this.canvas.width;
-                            const imgHeight = this.campusMapImage.height || this.canvas.height;
-                            const scale = Math.min(this.canvas.width / imgWidth, this.canvas.height / imgHeight);
-                            const x = (this.canvas.width - imgWidth * scale) / 2;
-                            const y = (this.canvas.height - imgHeight * scale) / 2;
-
-                            this.ctx.drawImage(this.campusMapImage, x, y, imgWidth * scale, imgHeight * scale);
-                        }
-                    };
-
-                    this.campusMapImage.onerror = () => {
-                        // Fallback if SVG doesn't load
-                        this.drawCampusLayoutFallback();
-                    };
-                } else if (this.campusMapImage.complete) {
-                    // Image already loaded
-                    const imgWidth = this.campusMapImage.width || this.canvas.width;
-                    const imgHeight = this.campusMapImage.height || this.canvas.height;
-                    const scale = Math.min(this.canvas.width / imgWidth, this.canvas.height / imgHeight);
-                    const x = (this.canvas.width - imgWidth * scale) / 2;
-                    const y = (this.canvas.height - imgHeight * scale) / 2;
-                    this.ctx.drawImage(this.campusMapImage, x, y, imgWidth * scale, imgHeight * scale);
-                }
-            }
-
-            drawCampusLayoutFallback() {
-                if (!this.ctx) return;
-
-                // Fallback: Draw stylized campus layout
-                // Add semi-transparent overlay for better visibility
-                this.ctx.fillStyle = 'rgba(248, 250, 252, 0.3)';
-                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-
-                // Draw campus buildings/zones
-                const buildings = [
-                    { x: 100, y: 100, w: 150, h: 120, name: 'Academic Block', color: '#E3F2FD' },
-                    { x: 350, y: 80, w: 180, h: 100, name: 'Lab Complex', color: '#F3E5F5' },
-                    { x: 650, y: 120, w: 160, h: 140, name: 'Research Center', color: '#E8F5E9' },
-                    { x: 200, y: 350, w: 140, h: 110, name: 'Admin Building', color: '#FFF3E0' },
-                    { x: 450, y: 380, w: 170, h: 95, name: 'Cafeteria', color: '#FCE4EC' },
-                    { x: 750, y: 350, w: 150, h: 120, name: 'Hostel Block', color: '#E0F2F1' }
-                ];
-
-                buildings.forEach(bldg => {
-                    this.ctx.fillStyle = bldg.color;
-                    this.ctx.fillRect(bldg.x, bldg.y, bldg.w, bldg.h);
-                    this.ctx.strokeStyle = '#999';
-                    this.ctx.lineWidth = 1;
-                    this.ctx.strokeRect(bldg.x, bldg.y, bldg.w, bldg.h);
 
                     // Label
                     this.ctx.fillStyle = '#666';
@@ -2774,154 +2646,6 @@
                 this.ctx.fillText('IIT ISM Dhanbad Campus Map', 10, 25);
             }
 
-            drawLinks() {
-                if (!this.ctx) return;
-
-                try {
-                    // Draw parent-child relationships
-                    const relationships = [
-                        // BR (1) → Relays (2-6)
-                        { from: 1, to: [2, 3, 4, 5, 6], color: '#FF9800', width: 2.5 },
-                        // Relay 1 (2) → Sensors (7-14)
-                        { from: 2, to: [7, 8, 9, 10, 11, 12, 13, 14], color: '#4CAF50', width: 2 },
-                        // Relay 2 (3) → Sensors (15-22)
-                        { from: 3, to: [15, 16, 17, 18, 19, 20, 21, 22], color: '#4CAF50', width: 2 },
-                        // Relay 3 (4) → Sensors (23-30)
-                        { from: 4, to: [23, 24, 25, 26, 27, 28, 29, 30], color: '#4CAF50', width: 2 },
-                        // Relay 4 (5) → Sensors (31-38)
-                        { from: 5, to: [31, 32, 33, 34, 35, 36, 37, 38], color: '#4CAF50', width: 2 },
-                        // Relay 5 (6) → Sensors (39-40)
-                        { from: 6, to: [39, 40], color: '#4CAF50', width: 2 }
-                    ];
-
-                    relationships.forEach(rel => {
-                        const fromNode = this.devices.get(rel.from);
-                        if (!fromNode || !fromNode.x || !fromNode.y) return;
-
-                        rel.to.forEach(toId => {
-                            const toNode = this.devices.get(toId);
-                            if (!toNode || !toNode.x || !toNode.y) return;
-
-                            this.ctx.strokeStyle = rel.color;
-                            this.ctx.lineWidth = rel.width;
-                            this.ctx.globalAlpha = 0.6;
-                            this.ctx.beginPath();
-                            this.ctx.moveTo(fromNode.x, fromNode.y);
-                            this.ctx.lineTo(toNode.x, toNode.y);
-                            this.ctx.stroke();
-                            this.ctx.globalAlpha = 1;
-                        });
-                    });
-                } catch (e) {
-                    console.error('Draw links error:', e);
-                }
-            }
-
-            drawDevices() {
-                if (!this.ctx) return;
-
-                try {
-                    this.devices.forEach(device => {
-                        if (!device.x || !device.y) return;
-
-                        let color = '#999';
-                        let size = 6;
-                        let borderWidth = 1;
-                        let borderColor = '#666';
-
-                        // BR node (Node 1)
-                        if (device.id === 1) {
-                            color = '#7B2CBF';
-                            size = 14;
-                            borderWidth = 3;
-                            borderColor = '#5B1FA0';
-                        }
-                        // Relay nodes (2-6)
-                        else if (device.id >= 2 && device.id <= 6) {
-                            color = device.joined ? '#FF9800' : '#FFC107';
-                            size = 10;
-                            borderWidth = 2;
-                            borderColor = '#E67E22';
-                        }
-                        // Sensor nodes (7-40)
-                        else {
-                            if (this.appState.experimentState === 'running' && device.joined && device.generated > 0) {
-                                color = '#FFA500';
-                            } else if (device.joined) {
-                                color = '#17935B';
-                            }
-                            size = 5;
-                            borderWidth = 1;
-                            borderColor = color;
-                        }
-
-                        // Draw circle
-                        this.ctx.fillStyle = color;
-                        this.ctx.beginPath();
-                        this.ctx.arc(device.x, device.y, size, 0, 2 * Math.PI);
-                        this.ctx.fill();
-
-                        // Draw border
-                        this.ctx.strokeStyle = borderColor;
-                        this.ctx.lineWidth = borderWidth;
-                        this.ctx.beginPath();
-                        this.ctx.arc(device.x, device.y, size, 0, 2 * Math.PI);
-                        this.ctx.stroke();
-
-                        // Draw label
-                        this.ctx.fillStyle = '#333';
-                        this.ctx.font = device.id <= 6 ? 'bold 10px sans-serif' : '9px sans-serif';
-                        this.ctx.textAlign = 'center';
-                        this.ctx.textBaseline = 'top';
-                        this.ctx.fillText(device.id, device.x, device.y + size + 3);
-                    });
-                } catch (e) {
-                    console.error('Draw devices error:', e);
-                }
-            }
-
-            handleClick(e) {
-                const rect = this.canvas.getBoundingClientRect();
-                const x = (e.clientX - rect.left - this.panX) / this.zoom;
-                const y = (e.clientY - rect.top - this.panY) / this.zoom;
-
-                this.devices.forEach(device => {
-                    const dist = Math.sqrt((x - device.x) ** 2 + (y - device.y) ** 2);
-                    if (dist < 15) {
-                        app.showDevicePanel(device.id);
-                    }
-                });
-            }
-
-            handleWheel(e) {
-                e.preventDefault();
-                const factor = e.deltaY > 0 ? 0.9 : 1.1;
-                this.zoom *= factor;
-                this.render();
-            }
-
-            zoomIn() {
-                this.zoom *= 1.2;
-                this.render();
-            }
-
-            zoomOut() {
-                this.zoom *= 0.8;
-                this.render();
-            }
-
-            fitAll() {
-                this.zoom = 1;
-                this.panX = 0;
-                this.panY = 0;
-                this.render();
-            }
-
-            toggleLinks() {
-                this.showLinks = !this.showLinks;
-                this.render();
-            }
-        }
 
         // Initialize application
         const app = new WiNDSApplication();
