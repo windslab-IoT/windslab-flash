@@ -155,6 +155,7 @@
             <nav id="nav">
                 <a data-page="overview" class="active">🚀 Overview</a>
                 <a data-page="devices">🔌 Devices</a>
+                <a data-page="firmware">📦 Firmware</a>
                 <a data-page="campus">🗺️ Campus Map</a>
                 <a data-page="logs">📜 Live Logs</a>
                 <a data-page="metrics">📊 Metrics</a>
@@ -250,6 +251,7 @@
             switch (STATE.page) {
                 case 'overview': renderOverview(main); break;
                 case 'devices': renderDevices(main); break;
+                case 'firmware': renderFirmware(main); break;
                 case 'campus': renderCampus(main); break;
                 case 'logs': renderLogs(main); break;
                 case 'metrics': renderMetrics(main); break;
@@ -334,6 +336,64 @@
             main.innerHTML = html;
         }
 
+        function renderFirmware(main) {
+            main.innerHTML = `<div class="page-head"><h1>Firmware Management</h1></div>
+                <div class="cols">
+                    <div class="section">
+                        <h3>🔄 Available Firmwares</h3>
+                        <div style="margin-bottom: 12px;">
+                            <div style="padding: 8px; background: #f0f0f0; border-radius: 4px; margin-bottom: 8px;">
+                                <strong>CC26x2R1 - v5.2-284</strong><br>
+                                <small class="muted">Border Router firmware</small>
+                            </div>
+                            <div style="padding: 8px; background: #f0f0f0; border-radius: 4px; margin-bottom: 8px;">
+                                <strong>Contiki-NG Develop</strong><br>
+                                <small class="muted">Sensor node firmware</small>
+                            </div>
+                            <div style="padding: 8px; background: #f0f0f0; border-radius: 4px;">
+                                <strong>6TiSCH Routing</strong><br>
+                                <small class="muted">Network protocol stack</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="section">
+                        <h3>📋 Recent Deployments</h3>
+                        <div style="font-size: 12px; line-height: 1.8;">
+                            <div style="padding: 6px 0; border-bottom: 1px solid #eee;">
+                                <strong>Dev 1</strong>: Border Router flashed ✓ <span class="muted small">2 min ago</span>
+                            </div>
+                            <div style="padding: 6px 0; border-bottom: 1px solid #eee;">
+                                <strong>Dev 2-40</strong>: Nodes flashed ✓ <span class="muted small">5 min ago</span>
+                            </div>
+                            <div style="padding: 6px 0;">
+                                <strong>Network</strong>: Running ✓ <span class="muted small">1 min ago</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="section">
+                    <h3>🛠️ Firmware Configuration</h3>
+                    <label>Select Target Devices
+                        <select style="width: 100%;">
+                            <option>All Nodes (2-40)</option>
+                            <option>Border Router Only (1)</option>
+                            <option>Custom Range...</option>
+                        </select>
+                    </label>
+                    <label>Firmware Version
+                        <select style="width: 100%; margin-top: 10px;">
+                            <option>Latest (v5.2-284)</option>
+                            <option>Stable (v5.0-200)</option>
+                            <option>Development Build</option>
+                        </select>
+                    </label>
+                    <div style="margin-top: 15px;">
+                        <button class="primary" onclick="alert('Use Overview tab to flash devices')">📦 Deploy Firmware</button>
+                        <button onclick="alert('Feature in development')">🔍 Verify</button>
+                    </div>
+                </div>`;
+        }
+
         function renderCampus(main) {
             main.innerHTML = `<div class="page-head"><h1>Campus Network Map - IIT (ISM) Dhanbad</h1></div>
                 <div class="map-controls">
@@ -384,21 +444,14 @@
 
             const container = $('#mapContainer');
 
-            // Fetch and load the actual campus map
-            fetch('map.svg', { cache: 'no-store' })
+            // Fetch and load the campus map (PNG version for better compatibility)
+            fetch('map.png', { cache: 'no-store' })
                 .then(r => {
                     if (!r.ok) throw new Error('Map fetch failed: ' + r.status);
-                    return r.text();
+                    return r.blob();
                 })
-                .then(svg => {
-                    if (!svg || svg.length === 0) throw new Error('Empty SVG response');
+                .then(blob => {
                     container.innerHTML = '';
-
-                    const tempDiv = document.createElement('div');
-                    tempDiv.innerHTML = svg;
-                    const baseSvg = tempDiv.querySelector('svg');
-
-                    if (!baseSvg) throw new Error('SVG parse failed');
 
                     // Create wrapper SVG for interactive features
                     const wrapper = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -406,14 +459,18 @@
                     wrapper.setAttribute('viewBox', '0 0 1600 1400');
                     wrapper.setAttribute('preserveAspectRatio', 'xMidYMid meet');
 
-                    // Add base map content
+                    // Add PNG as background image
                     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
                     g.setAttribute('id', 'map-base');
-                    if (baseSvg) {
-                        while (baseSvg.firstChild) {
-                            g.appendChild(baseSvg.firstChild);
-                        }
-                    }
+
+                    const imgUrl = URL.createObjectURL(blob);
+                    const img = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+                    img.setAttribute('x', 0);
+                    img.setAttribute('y', 0);
+                    img.setAttribute('width', 1600);
+                    img.setAttribute('height', 1400);
+                    img.setAttribute('href', imgUrl);
+                    g.appendChild(img);
                     wrapper.appendChild(g);
 
                     // Add links layer
