@@ -151,24 +151,53 @@
         .section { display: none; }
         .section.active { display: block; }
 
-        h2 { font-size: 24px; font-weight: 600; margin-bottom: 24px; color: var(--text); }
-        h3 { font-size: 16px; font-weight: 600; margin: 20px 0 12px 0; color: var(--text); }
+        h2 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 24px;
+            color: var(--text);
+            padding-bottom: 12px;
+            border-bottom: 3px solid var(--primary);
+            background: linear-gradient(90deg, #1B4FBF 0%, #7B2CBF 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            border-bottom: 3px solid #1B4FBF;
+        }
+
+        h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 20px 0 12px 0;
+            color: var(--text);
+            padding-left: 12px;
+            border-left: 4px solid var(--primary);
+        }
 
         .step-box {
-            background: var(--surface);
+            background: linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 100%);
             border: 1px solid var(--border);
             border-radius: 8px;
             padding: 20px;
             margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            transition: all 0.3s;
+        }
+
+        .step-box:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
         }
 
         .step-title {
             font-size: 14px;
-            font-weight: 600;
-            color: var(--primary);
-            margin-bottom: 16px;
+            font-weight: 700;
+            color: white;
+            margin: -20px -20px 16px -20px;
+            padding: 12px 20px;
             text-transform: uppercase;
             letter-spacing: 0.5px;
+            background: linear-gradient(135deg, #1B4FBF 0%, #7B2CBF 100%);
+            border-radius: 8px 8px 0 0;
         }
 
         .controls {
@@ -273,7 +302,18 @@
             border-bottom: 1px solid var(--border);
         }
 
-        tr:hover { background: #FAFBFC; }
+        tr:hover {
+            background: linear-gradient(90deg, #E3F2FD 0%, #F3E5F5 100%);
+            transition: all 0.2s;
+        }
+
+        tbody tr:nth-child(odd) {
+            background: #FAFBFC;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #F5F9FF;
+        }
 
         .badge {
             display: inline-block;
@@ -823,36 +863,67 @@
         <section id="network" class="section">
             <h2>Network Formation & Experiment Control</h2>
 
+            <div class="step-box" style="background: linear-gradient(135deg, #FFF3E0 0%, #FFE0B2 100%); border: 2px solid #FF6F00;">
+                <div class="step-title" style="color: #FF6F00;">Step 1: Experiment Configuration</div>
+                <p style="font-size: 13px; margin-bottom: 12px;">Configure experiment parameters before starting network formation</p>
+
+                <div class="controls">
+                    <label style="border-left: 4px solid #FF6F00; padding-left: 12px;">
+                        Experiment Duration (hours):
+                        <input type="number" id="expDuration" value="1" min="0.1" max="10" step="0.1">
+                    </label>
+                    <label style="border-left: 4px solid #FF6F00; padding-left: 12px;">
+                        Packet Rate (packets/min):
+                        <input type="number" id="expRate" value="60" min="1" max="1000">
+                    </label>
+                    <label style="border-left: 4px solid #FF6F00; padding-left: 12px;">
+                        Packet Payload (bytes):
+                        <input type="number" id="expPayload" value="64" min="1" max="1024">
+                    </label>
+                    <label style="border-left: 4px solid #FF6F00; padding-left: 12px;">
+                        Failover Scenario:
+                        <select id="expFailover">
+                            <option value="none">None</option>
+                            <option value="single">Disable Single Node</option>
+                            <option value="link">Degrade Link Quality</option>
+                        </select>
+                    </label>
+                </div>
+            </div>
+
             <div class="step-box" style="background: linear-gradient(135deg, #E3F2FD 0%, #F3E5F5 100%); border: 2px solid #1B4FBF;">
-                <div class="step-title" style="color: #1B4FBF;">Step 1: Network Formation</div>
-                <p style="font-size: 13px; margin-bottom: 12px;">Form the RPL network topology first, then run experiments</p>
+                <div class="step-title" style="color: #1B4FBF;">Step 2: Network Formation & Experiment</div>
+                <p style="font-size: 13px; margin-bottom: 12px;">Form network topology and start data collection</p>
                 <div class="controls" style="grid-template-columns: auto auto auto;">
-                    <button class="btn-primary" onclick="app.startNetworkFormation()">Start Network Formation</button>
-                    <button class="btn-danger" onclick="app.stopNetworkFormation()">Stop</button>
+                    <button class="btn-primary" onclick="app.startNetworkFormation()" style="background: linear-gradient(135deg, #1B4FBF 0%, #1340A0 100%); font-weight: 600;">Start Network</button>
+                    <button class="btn-danger" onclick="app.stopNetworkFormation()" style="background: linear-gradient(135deg, #E74C3C 0%, #C0392B 100%);">Stop</button>
                     <button class="btn-secondary" onclick="app.resetNetwork()">Reset Network</button>
                 </div>
                 <div class="progress-bar" id="formationProgress" style="display: none;">
-                    <div class="progress-fill" style="width: 0%;"></div>
+                    <div class="progress-fill" style="width: 0%; background: linear-gradient(90deg, #1B4FBF 0%, #7B2CBF 100%);"></div>
                 </div>
-                <div id="formationStatus" style="font-size: 13px; color: var(--text-muted); margin-top: 8px;"></div>
+                <div id="formationStatus" style="font-size: 13px; color: var(--text-muted); margin-top: 8px; padding: 8px; background: #F5F5F5; border-left: 4px solid #1B4FBF; border-radius: 4px;"></div>
             </div>
 
             <div class="step-box">
-                <div class="step-title">Campus Map (Static)</div>
-                <div class="map-container">
-                    <div class="map-controls">
-                        <button class="map-control-btn" onclick="app.map.zoomIn()" title="Zoom In">+</button>
-                        <button class="map-control-btn" onclick="app.map.zoomOut()" title="Zoom Out">-</button>
-                        <button class="map-control-btn" onclick="app.map.fitAll()" title="Fit All">◉</button>
-                        <button class="map-control-btn" onclick="app.map.toggleLinks()" title="Toggle Links">≈</button>
+                <div class="step-title">IIT ISM Campus Map with Network Topology</div>
+                <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Network nodes distributed across campus. Use controls to zoom and explore.</p>
+                <div class="map-container" style="box-shadow: 0 8px 24px rgba(0,0,0,0.12); border-radius: 12px; overflow: hidden;">
+                    <div class="map-controls" style="background: rgba(255,255,255,0.95); border-radius: 0 0 0 0;">
+                        <button class="map-control-btn" onclick="app.map.zoomIn()" title="Zoom In" style="background: #1B4FBF; color: white; border: none;">+</button>
+                        <button class="map-control-btn" onclick="app.map.zoomOut()" title="Zoom Out" style="background: #7B2CBF; color: white; border: none;">-</button>
+                        <button class="map-control-btn" onclick="app.map.fitAll()" title="Fit All" style="background: #17935B; color: white; border: none;">◉</button>
+                        <button class="map-control-btn" onclick="app.map.toggleLinks()" title="Toggle Links" style="background: #FF6F00; color: white; border: none;">≈</button>
                     </div>
-                    <canvas id="networkMap" width="1200" height="600" style="display: block; width: 100%; height: 100%; background: #FAFBFC;"></canvas>
+                    <canvas id="networkMap" width="1200" height="600" style="display: block; width: 100%; height: 100%; background: linear-gradient(135deg, #E8F4F8 0%, #F0F4F8 100%);"></canvas>
                 </div>
-                <p style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">
-                    <span style="color: #7B2CBF;">● BR (Node 1)</span> |
-                    <span style="color: #17935B;">● Joined Nodes</span> |
-                    <span style="color: #FFA500;">● Experiment Active</span>
-                </p>
+                <div style="margin-top: 12px; padding: 12px; background: #F5F9FF; border-left: 4px solid #1B4FBF; border-radius: 4px;">
+                    <p style="font-size: 12px; margin: 0; line-height: 1.6;">
+                        <span style="color: #7B2CBF; font-weight: 600;">● BR (Node 1)</span> - Border Router<br>
+                        <span style="color: #17935B; font-weight: 600;">● Joined Nodes</span> - Network Members<br>
+                        <span style="color: #FFA500; font-weight: 600;">● Experiment Active</span> - Transmitting
+                    </p>
+                </div>
             </div>
 
             <div class="step-box">
@@ -877,56 +948,22 @@
                 </div>
             </div>
 
-            <hr style="margin: 32px 0; border: none; border-top: 2px solid var(--border);">
-
-            <div class="step-box" style="background: linear-gradient(135deg, #F3E5F5 0%, #FFE0B2 100%); border: 2px solid #7B2CBF;">
-                <div class="step-title" style="color: #7B2CBF;">Step 2: Run Experiment (Network Must Be Formed First)</div>
-                <p style="font-size: 13px; margin-bottom: 12px;">Configure experiment parameters and collect performance metrics</p>
-
-                <div class="controls">
-                    <label>
-                        Experiment Duration (hours):
-                        <input type="number" id="expDuration" value="1" min="0.1" max="10" step="0.1">
-                    </label>
-                    <label>
-                        Packet Rate (packets/min):
-                        <input type="number" id="expRate" value="60" min="1" max="1000">
-                    </label>
-                    <label>
-                        Packet Payload (bytes):
-                        <input type="number" id="expPayload" value="64" min="1" max="1024">
-                    </label>
-                    <label>
-                        Failover Scenario:
-                        <select id="expFailover">
-                            <option value="none">None</option>
-                            <option value="single">Disable Single Node</option>
-                            <option value="link">Degrade Link Quality</option>
-                        </select>
-                    </label>
+            <div class="step-box" style="background: linear-gradient(135deg, #E8F5E9 0%, #E0F2F1 100%); border: 2px solid #17935B; margin-top: 20px;">
+                <div class="step-title" style="color: #17935B;">Experiment Status & Import</div>
+                <div class="controls" style="grid-template-columns: 1fr 1fr;">
+                    <button class="btn-success" onclick="app.stopExperiment()" style="background: linear-gradient(135deg, #17935B 0%, #0D6E42 100%); font-weight: 600;">Stop Experiment</button>
+                    <button class="btn-secondary" onclick="app.resetExperiment()" style="background: linear-gradient(135deg, #00897B 0%, #006064 100%); color: white; border: none; font-weight: 600;">Reset</button>
                 </div>
-            </div>
-
-            <div class="step-box">
-                <div class="step-title">Experiment Control</div>
-                <div class="controls" style="grid-template-columns: auto auto auto;">
-                    <button class="btn-success" onclick="app.startExperiment()" style="background: linear-gradient(135deg, #17935B 0%, #0D6E42 100%); font-weight: 600;">Start Experiment</button>
-                    <button class="btn-danger" onclick="app.stopExperiment()">Stop Experiment</button>
-                    <button class="btn-secondary" onclick="app.resetExperiment()">Reset</button>
+                <div class="progress-bar" id="expProgress" style="display: none; margin-top: 12px;">
+                    <div class="progress-fill" style="width: 0%; background: linear-gradient(90deg, #17935B 0%, #00897B 100%);"></div>
                 </div>
-                <div class="progress-bar" id="expProgress" style="display: none;">
-                    <div class="progress-fill" style="width: 0%; background: linear-gradient(90deg, #7B2CBF 0%, #1B4FBF 100%);"></div>
-                </div>
-                <div id="expStatus" style="font-size: 13px; color: var(--text-muted); margin-top: 8px; padding: 8px; background: #F5F5F5; border-radius: 4px;"></div>
-            </div>
+                <div id="expStatus" style="font-size: 13px; color: var(--text-muted); margin-top: 12px; padding: 12px; background: #F1F8F6; border-left: 4px solid #17935B; border-radius: 4px;"></div>
 
-            <div class="step-box">
-                <div class="step-title">Import Recorded Experiment</div>
-                <div class="controls">
-                    <label>
-                        Upload Log File (.log, .txt, .csv, .json):
-                        <input type="file" id="logUpload" accept=".log,.txt,.csv,.json" onchange="app.uploadLogFile(event)">
-                    </label>
+                <hr style="margin: 16px 0; border: none; border-top: 1px solid var(--border);">
+
+                <div style="margin-top: 12px;">
+                    <label style="font-weight: 600; color: #17935B; margin-bottom: 8px; display: block;">Import Recorded Experiment Log</label>
+                    <input type="file" id="logUpload" accept=".log,.txt,.csv,.json" onchange="app.uploadLogFile(event)" style="width: 100%; padding: 8px; border: 2px dashed #17935B; border-radius: 6px; cursor: pointer;">
                 </div>
             </div>
         </section>
@@ -2378,13 +2415,19 @@
                 if (!this.ctx || !this.canvas) return;
 
                 try {
-                    // Clear canvas
-                    this.ctx.fillStyle = '#FAFBFC';
+                    // Clear canvas with gradient
+                    const gradient = this.ctx.createLinearGradient(0, 0, this.canvas.width, this.canvas.height);
+                    gradient.addColorStop(0, '#E8F4F8');
+                    gradient.addColorStop(1, '#F0F4F8');
+                    this.ctx.fillStyle = gradient;
                     this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
+                    // Draw campus map background
+                    this.drawCampusMap();
+
                     // Draw border
-                    this.ctx.strokeStyle = '#E0E6ED';
-                    this.ctx.lineWidth = 1;
+                    this.ctx.strokeStyle = '#1B4FBF';
+                    this.ctx.lineWidth = 2;
                     this.ctx.strokeRect(0, 0, this.canvas.width, this.canvas.height);
 
                     // Save context state
@@ -2392,7 +2435,7 @@
                     this.ctx.translate(this.panX, this.panY);
                     this.ctx.scale(this.zoom, this.zoom);
 
-                    // Draw network
+                    // Draw network overlay
                     if (this.showLinks) {
                         this.drawLinks();
                     }
@@ -2404,6 +2447,69 @@
                 } catch (e) {
                     console.error('Canvas render error:', e);
                 }
+            }
+
+            drawCampusMap() {
+                if (!this.ctx) return;
+
+                // Try to load campus image
+                const img = new Image();
+                img.src = 'campus.png';
+                img.onload = () => {
+                    this.ctx.drawImage(img, 0, 0, this.canvas.width, this.canvas.height);
+                };
+
+                // If no image, draw stylized campus layout
+                this.drawCampusLayout();
+            }
+
+            drawCampusLayout() {
+                if (!this.ctx) return;
+
+                // Draw campus buildings/zones
+                const buildings = [
+                    { x: 100, y: 100, w: 150, h: 120, name: 'Academic Block', color: '#E3F2FD' },
+                    { x: 350, y: 80, w: 180, h: 100, name: 'Lab Complex', color: '#F3E5F5' },
+                    { x: 650, y: 120, w: 160, h: 140, name: 'Research Center', color: '#E8F5E9' },
+                    { x: 200, y: 350, w: 140, h: 110, name: 'Admin Building', color: '#FFF3E0' },
+                    { x: 450, y: 380, w: 170, h: 95, name: 'Cafeteria', color: '#FCE4EC' },
+                    { x: 750, y: 350, w: 150, h: 120, name: 'Hostel Block', color: '#E0F2F1' }
+                ];
+
+                buildings.forEach(bldg => {
+                    this.ctx.fillStyle = bldg.color;
+                    this.ctx.fillRect(bldg.x, bldg.y, bldg.w, bldg.h);
+                    this.ctx.strokeStyle = '#999';
+                    this.ctx.lineWidth = 1;
+                    this.ctx.strokeRect(bldg.x, bldg.y, bldg.w, bldg.h);
+
+                    // Label
+                    this.ctx.fillStyle = '#666';
+                    this.ctx.font = '10px sans-serif';
+                    this.ctx.textAlign = 'center';
+                    this.ctx.fillText(bldg.name, bldg.x + bldg.w / 2, bldg.y + bldg.h / 2 - 5);
+                });
+
+                // Draw roads/paths
+                this.ctx.strokeStyle = '#DDD';
+                this.ctx.lineWidth = 3;
+                this.ctx.setLineDash([5, 5]);
+                this.ctx.beginPath();
+                this.ctx.moveTo(0, 250);
+                this.ctx.lineTo(this.canvas.width, 250);
+                this.ctx.stroke();
+
+                this.ctx.beginPath();
+                this.ctx.moveTo(400, 0);
+                this.ctx.lineTo(400, this.canvas.height);
+                this.ctx.stroke();
+                this.ctx.setLineDash([]);
+
+                // Title
+                this.ctx.fillStyle = '#1B4FBF';
+                this.ctx.font = 'bold 14px sans-serif';
+                this.ctx.textAlign = 'left';
+                this.ctx.fillText('IIT ISM Campus Map', 10, 25);
             }
 
             drawLinks() {
