@@ -825,7 +825,7 @@
                         <button class="map-control-btn" onclick="app.map.fitAll()" title="Fit All">◉</button>
                         <button class="map-control-btn" onclick="app.map.toggleLinks()" title="Toggle Links">≈</button>
                     </div>
-                    <canvas id="networkMap"></canvas>
+                    <canvas id="networkMap" width="1200" height="600" style="display: block; width: 100%; height: 100%; background: #FAFBFC;"></canvas>
                 </div>
             </div>
 
@@ -2296,83 +2296,126 @@
                 this.showLinks = true;
                 this.selectedNode = null;
 
-                // Set canvas size from container
-                setTimeout(() => this.resizeCanvas(), 100);
-
+                // Initialize context
                 this.ctx = canvas.getContext('2d');
+                if (!this.ctx) {
+                    console.error('Failed to get canvas context');
+                    return;
+                }
+
+                // Set canvas size from container
+                this.resizeCanvas();
+
+                // Add event listeners
                 this.canvas.addEventListener('click', (e) => this.handleClick(e));
                 this.canvas.addEventListener('wheel', (e) => this.handleWheel(e));
 
                 window.addEventListener('resize', () => this.resizeCanvas());
-                this.render();
+
+                // Initial render
+                setTimeout(() => this.render(), 50);
             }
 
             resizeCanvas() {
-                if (this.container) {
-                    this.canvas.width = this.container.clientWidth;
-                    this.canvas.height = this.container.clientHeight;
-                    this.render();
+                if (!this.container) return;
+
+                const width = this.container.clientWidth || 1200;
+                const height = this.container.clientHeight || 600;
+
+                if (width > 0 && height > 0) {
+                    this.canvas.width = width;
+                    this.canvas.height = height;
+                    this.ctx = this.canvas.getContext('2d');
+                    if (this.ctx) {
+                        this.render();
+                    }
                 }
             }
 
             render() {
-                if (!this.ctx) return;
+                if (!this.ctx || !this.canvas) return;
 
-                this.ctx.fillStyle = '#FAFBFC';
-                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                try {
+                    // Clear canvas
+                    this.ctx.fillStyle = '#FAFBFC';
+                    this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
-                // Border
-                this.ctx.strokeStyle = '#E0E6ED';
-                this.ctx.lineWidth = 1;
-                this.ctx.strokeRect(0, 0, this.canvas.width, this.canvas.height);
+                    // Draw border
+                    this.ctx.strokeStyle = '#E0E6ED';
+                    this.ctx.lineWidth = 1;
+                    this.ctx.strokeRect(0, 0, this.canvas.width, this.canvas.height);
 
-                this.ctx.save();
-                this.ctx.translate(this.panX, this.panY);
-                this.ctx.scale(this.zoom, this.zoom);
+                    // Save context state
+                    this.ctx.save();
+                    this.ctx.translate(this.panX, this.panY);
+                    this.ctx.scale(this.zoom, this.zoom);
 
-                if (this.showLinks) {
-                    this.drawLinks();
+                    // Draw network
+                    if (this.showLinks) {
+                        this.drawLinks();
+                    }
+
+                    this.drawDevices();
+
+                    // Restore context
+                    this.ctx.restore();
+                } catch (e) {
+                    console.error('Canvas render error:', e);
                 }
-
-                this.drawDevices();
-                this.ctx.restore();
             }
 
             drawLinks() {
-                this.devices.forEach(device => {
-                    if (device.parent && device.joined) {
-                        const parent = this.devices.get(device.parent);
-                        if (parent) {
-                            this.ctx.strokeStyle = '#DDD';
-                            this.ctx.lineWidth = 1;
-                            this.ctx.beginPath();
-                            this.ctx.moveTo(parent.x, parent.y);
-                            this.ctx.lineTo(device.x, device.y);
-                            this.ctx.stroke();
+                if (!this.ctx) return;
+
+                try {
+                    this.devices.forEach(device => {
+                        if (device.parent && device.joined) {
+                            const parent = this.devices.get(device.parent);
+                            if (parent && parent.x && parent.y && device.x && device.y) {
+                                this.ctx.strokeStyle = '#DDD';
+                                this.ctx.lineWidth = 1;
+                                this.ctx.beginPath();
+                                this.ctx.moveTo(parent.x, parent.y);
+                                this.ctx.lineTo(device.x, device.y);
+                                this.ctx.stroke();
+                            }
                         }
-                    }
-                });
+                    });
+                } catch (e) {
+                    console.error('Draw links error:', e);
+                }
             }
 
             drawDevices() {
-                this.devices.forEach(device => {
-                    let color = '#CCC';
-                    if (device.id === this.appState.selectedBR) {
-                        color = '#7B2CBF';
-                    } else if (device.joined) {
-                        color = '#17935B';
-                    }
+                if (!this.ctx) return;
 
-                    this.ctx.fillStyle = color;
-                    this.ctx.beginPath();
-                    this.ctx.arc(device.x, device.y, 8, 0, 2 * Math.PI);
-                    this.ctx.fill();
+                try {
+                    this.devices.forEach(device => {
+                        if (!device.x || !device.y) return;
 
-                    this.ctx.fillStyle = '#333';
-                    this.ctx.font = '11px sans-serif';
-                    this.ctx.textAlign = 'center';
-                    this.ctx.fillText(device.id, device.x, device.y + 20);
-                });
+                        let color = '#CCC';
+                        if (device.id === this.appState.selectedBR) {
+                            color = '#7B2CBF';
+                        } else if (device.joined) {
+                            color = '#17935B';
+                        }
+
+                        // Draw circle
+                        this.ctx.fillStyle = color;
+                        this.ctx.beginPath();
+                        this.ctx.arc(device.x, device.y, 8, 0, 2 * Math.PI);
+                        this.ctx.fill();
+
+                        // Draw label
+                        this.ctx.fillStyle = '#333';
+                        this.ctx.font = '11px sans-serif';
+                        this.ctx.textAlign = 'center';
+                        this.ctx.textBaseline = 'top';
+                        this.ctx.fillText(device.id, device.x, device.y + 15);
+                    });
+                } catch (e) {
+                    console.error('Draw devices error:', e);
+                }
             }
 
             handleClick(e) {
