@@ -2,7 +2,7 @@
 
 A professional interactive control panel for the WiNDS Lab 6TiSCH testbed. Operates entirely in the browser using recorded experiment data — no backend server required.
 
-**GitHub Pages URL:** https://windslab-IoT.github.io/windslab-flash/
+**GitHub Pages URL:** https://windslab-iot.github.io/windslab-flash/index-production.html
 
 ---
 
