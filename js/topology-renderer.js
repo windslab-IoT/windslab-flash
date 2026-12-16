@@ -109,6 +109,10 @@ class TopologyRenderer {
         // Optimize SVG rendering
         svg.style.backfaceVisibility = 'hidden';
         svg.style.perspective = '1000px';
+        svg.style.cursor = 'grab';
+
+        // Add zoom indicator
+        this.createZoomIndicator();
 
         // Set viewport to match campus
         this.updateViewport();
@@ -118,6 +122,31 @@ class TopologyRenderer {
         this.panX = 0;
         this.panY = 0;
         this.updateTransform();
+    }
+
+    createZoomIndicator() {
+        const container = this.svg.parentElement;
+        if (document.getElementById('zoom-indicator')) return;
+
+        const indicator = document.createElement('div');
+        indicator.id = 'zoom-indicator';
+        indicator.style.cssText = `
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            background: rgba(27, 79, 191, 0.9);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            z-index: 10;
+            pointer-events: none;
+        `;
+        indicator.textContent = '100%';
+        container.style.position = 'relative';
+        container.appendChild(indicator);
+        this.zoomIndicator = indicator;
     }
 
     attachEventListeners() {
@@ -136,6 +165,7 @@ class TopologyRenderer {
 
         this.svg.addEventListener('mousedown', (e) => {
             isPanning = true;
+            this.svg.style.cursor = 'grabbing';
             startX = e.clientX;
             startY = e.clientY;
             lastX = startX;
@@ -169,6 +199,7 @@ class TopologyRenderer {
 
         document.addEventListener('mouseup', () => {
             isPanning = false;
+            this.svg.style.cursor = 'grab';
         });
 
         // Clicking on device markers
@@ -235,6 +266,12 @@ class TopologyRenderer {
         }
         this.linksGroup.setAttribute('transform', transform);
         this.nodesGroup.setAttribute('transform', transform);
+
+        // Update zoom indicator
+        if (this.zoomIndicator) {
+            const percent = Math.round(this.zoom * 100);
+            this.zoomIndicator.textContent = percent + '%';
+        }
     }
 
     render() {
