@@ -97,12 +97,18 @@ class TopologyRenderer {
         // Links layer (drawn first, behind nodes)
         this.linksGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
         this.linksGroup.setAttribute('id', 'links-group');
+        this.linksGroup.style.willChange = 'transform';
         svg.appendChild(this.linksGroup);
 
         // Nodes layer
         this.nodesGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
         this.nodesGroup.setAttribute('id', 'nodes-group');
+        this.nodesGroup.style.willChange = 'transform';
         svg.appendChild(this.nodesGroup);
+
+        // Optimize SVG rendering
+        svg.style.backfaceVisibility = 'hidden';
+        svg.style.perspective = '1000px';
 
         // Set viewport to match campus
         this.updateViewport();
@@ -115,32 +121,50 @@ class TopologyRenderer {
     }
 
     attachEventListeners() {
-        // Mouse wheel zoom
+        // Mouse wheel zoom with smooth animation
         this.svg.addEventListener('wheel', (e) => {
             e.preventDefault();
-            const factor = e.deltaY > 0 ? 0.9 : 1.1;
-            this.zoomTo(this.zoom * factor, e.clientX, e.clientY);
+            const factor = e.deltaY > 0 ? 0.85 : 1.15;
+            this.smoothZoomTo(this.zoom * factor, e.clientX, e.clientY);
         });
 
-        // Drag to pan
+        // Smooth drag to pan
         let isPanning = false;
         let startX, startY, startPanX, startPanY;
+        let lastX, lastY;
+        let velocityX = 0, velocityY = 0;
 
         this.svg.addEventListener('mousedown', (e) => {
             isPanning = true;
             startX = e.clientX;
             startY = e.clientY;
+            lastX = startX;
+            lastY = startY;
             startPanX = this.panX;
             startPanY = this.panY;
+            velocityX = 0;
+            velocityY = 0;
         });
 
         document.addEventListener('mousemove', (e) => {
             if (!isPanning) return;
 
-            const dx = (e.clientX - startX) / this.zoom;
-            const dy = (e.clientY - startY) / this.zoom;
+            const dx = (e.clientX - lastX) / this.zoom;
+            const dy = (e.clientY - lastY) / this.zoom;
 
-            this.pan(startPanX + dx, startPanY + dy);
+            velocityX = dx;
+            velocityY = dy;
+
+            const newPanX = startPanX + (e.clientX - startX) / this.zoom;
+            const newPanY = startPanY + (e.clientY - startY) / this.zoom;
+
+            this.panX = newPanX;
+            this.panY = newPanY;
+            this.constrainPan();
+            this.updateTransform();
+
+            lastX = e.clientX;
+            lastY = e.clientY;
         });
 
         document.addEventListener('mouseup', () => {
@@ -346,19 +370,73 @@ class TopologyRenderer {
         });
     }
 
+    smoothZoomTo(targetZoom, centerX, centerY) {
+        const startZoom = this.zoom;
+        const duration = 300; // ms
+        const startTime = Date.now();
+
+        const rect = this.svg.getBoundingClientRect();
+        const svgX = (centerX - rect.left) / rect.width * this.viewBoxWidth;
+        const svgY = (centerY - rect.top) / rect.height * this.viewBoxHeight;
+
+        // Clamp target zoom
+        targetZoom = Math.max(this.minZoom, Math.min(this.maxZoom, targetZoom));
+
+        const startPanX = this.panX;
+        const startPanY = this.panY;
+
+        const animate = () => {
+            const elapsed = Date.now() - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+
+            // Easing function (ease-out cubic)
+            const easeProgress = 1 - Math.pow(1 - progress, 3);
+
+            this.zoom = startZoom + (targetZoom - startZoom) * easeProgress;
+
+            // Adjust pan to keep center point constant
+            const targetPanX = svgX - (svgX - startPanX) * (this.zoom / startZoom);
+            const targetPanY = svgY - (svgY - startPanY) * (this.zoom / startZoom);
+
+            this.panX = startPanX + (targetPanX - startPanX) * easeProgress;
+            this.panY = startPanY + (targetPanY - startPanY) * easeProgress;
+
+            this.constrainPan();
+            this.updateTransform();
+
+            if (progress < 1) {
+                requestAnimationFrame(animate);
+            }
+        };
+
+        animate();
+    }
+
     zoomIn() {
-        this.zoomTo(this.zoom * 1.5, this.svg.clientWidth / 2, this.svg.clientHeight / 2);
+        this.smoothZoomTo(this.zoom * 1.5, this.svg.clientWidth / 2, this.svg.clientHeight / 2);
     }
 
     zoomOut() {
-        this.zoomTo(this.zoom / 1.5, this.svg.clientWidth / 2, this.svg.clientHeight / 2);
+        this.smoothZoomTo(this.zoom / 1.5, this.svg.clientWidth / 2, this.svg.clientHeight / 2);
     }
 
     fitAll() {
-        this.zoom = 1;
-        this.panX = 0;
-        this.panY = 0;
-        this.updateTransform();
+        this.smoothZoomTo(1.0, this.svg.clientWidth / 2, this.svg.clientHeight / 2);
+        const startTime = Date.now();
+        const animate = () => {
+            const elapsed = Date.now() - startTime;
+            if (elapsed < 300) {
+                this.panX = 0;
+                this.panY = 0;
+                this.updateTransform();
+                requestAnimationFrame(animate);
+            } else {
+                this.panX = 0;
+                this.panY = 0;
+                this.updateTransform();
+            }
+        };
+        animate();
     }
 
     update() {
