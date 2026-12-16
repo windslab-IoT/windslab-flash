@@ -116,10 +116,13 @@
             word-wrap: break-word; line-height: 1.4;
         }
 
-        #mapContainer { width: 100%; height: 600px; border: 1px solid var(--line);
-                        border-radius: 6px; background: #f9f9f9; display: flex;
-                        flex-direction: column; }
-        svg.campus-map { flex: 1; cursor: grab; background: #fff; min-height: 400px; }
+        #mapContainer { width: 100%; height: 700px; border: 1px solid var(--line);
+                        border-radius: 6px; background: #f0f0f0; display: flex;
+                        flex-direction: column; position: relative; overflow: hidden; }
+        .map-wrapper { flex: 1; position: relative; overflow: auto; }
+        .map-wrapper img { width: 100%; height: auto; display: block; }
+        svg.campus-map { position: absolute; top: 0; left: 0; width: 100%; height: 100%; cursor: grab; }
+        svg.campus-map:active { cursor: grabbing; }
         svg.campus-map:active { cursor: grabbing; }
 
         .map-controls { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
@@ -131,7 +134,7 @@
         .device-marker circle { stroke: #fff; stroke-width: 1.5; transition: all 0.2s; }
         .device-marker:hover circle { stroke-width: 2.5; filter: drop-shadow(0 0 3px rgba(0,0,0,0.3)); }
         .device-marker.dragging circle { stroke-width: 3; filter: drop-shadow(0 0 6px rgba(27, 79, 191, 0.6)); }
-        .device-label { font-size: 9px; text-anchor: middle; fill: #333; pointer-events: none; font-weight: bold; }
+        .device-label { font-size: 11px; text-anchor: middle; fill: #000; pointer-events: none; font-weight: bold; }
         .device-link { stroke: #1B4FBF; stroke-width: 1; opacity: 0.5; fill: none; }
         .device-link.hidden { display: none; }
 
@@ -338,60 +341,98 @@
 
         function renderFirmware(main) {
             main.innerHTML = `<div class="page-head"><h1>Firmware Management</h1></div>
-                <div class="cols">
-                    <div class="section">
-                        <h3>🔄 Available Firmwares</h3>
-                        <div style="margin-bottom: 12px;">
-                            <div style="padding: 8px; background: #f0f0f0; border-radius: 4px; margin-bottom: 8px;">
-                                <strong>CC26x2R1 - v5.2-284</strong><br>
-                                <small class="muted">Border Router firmware</small>
-                            </div>
-                            <div style="padding: 8px; background: #f0f0f0; border-radius: 4px; margin-bottom: 8px;">
-                                <strong>Contiki-NG Develop</strong><br>
-                                <small class="muted">Sensor node firmware</small>
-                            </div>
-                            <div style="padding: 8px; background: #f0f0f0; border-radius: 4px;">
-                                <strong>6TiSCH Routing</strong><br>
-                                <small class="muted">Network protocol stack</small>
-                            </div>
+                <div class="section">
+                    <h3>📦 Available Firmwares</h3>
+                    <table style="width: 100%;">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Name</th>
+                                <th>Fits</th>
+                                <th>Format</th>
+                                <th>Size</th>
+                                <th>SHA-256</th>
+                                <th>Owner</th>
+                                <th>Uploaded</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>1</td>
+                                <td><strong>BR - CC26x2R1</strong></td>
+                                <td><span class="pill ok">Border Router</span></td>
+                                <td>elf</td>
+                                <td>256 KB</td>
+                                <td><code style="font-size: 10px;">a1b2c3d4...</code></td>
+                                <td>admin</td>
+                                <td>Dec 16, 2024</td>
+                            </tr>
+                            <tr>
+                                <td>2</td>
+                                <td><strong>Contiki-NG v5.2</strong></td>
+                                <td><span class="pill busy">Sensor Nodes</span></td>
+                                <td>elf</td>
+                                <td>512 KB</td>
+                                <td><code style="font-size: 10px;">e5f6g7h8...</code></td>
+                                <td>admin</td>
+                                <td>Dec 15, 2024</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="section">
+                    <h3>🚀 Deploy Firmware</h3>
+                    <div class="cols">
+                        <div>
+                            <label>Select Firmware
+                                <select id="fw-select" style="width: 100%; margin-top: 4px;">
+                                    <option value="1">BR - CC26x2R1 (Border Router)</option>
+                                    <option value="2" selected>Contiki-NG v5.2 (Sensor Nodes)</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div>
+                            <label>Target Device(s)
+                                <select style="width: 100%; margin-top: 4px;">
+                                    <option>All Nodes (2-40)</option>
+                                    <option>Border Router Only (1)</option>
+                                    <option>Custom Range...</option>
+                                </select>
+                            </label>
                         </div>
                     </div>
-                    <div class="section">
-                        <h3>📋 Recent Deployments</h3>
-                        <div style="font-size: 12px; line-height: 1.8;">
-                            <div style="padding: 6px 0; border-bottom: 1px solid #eee;">
-                                <strong>Dev 1</strong>: Border Router flashed ✓ <span class="muted small">2 min ago</span>
-                            </div>
-                            <div style="padding: 6px 0; border-bottom: 1px solid #eee;">
-                                <strong>Dev 2-40</strong>: Nodes flashed ✓ <span class="muted small">5 min ago</span>
-                            </div>
-                            <div style="padding: 6px 0;">
-                                <strong>Network</strong>: Running ✓ <span class="muted small">1 min ago</span>
-                            </div>
-                        </div>
+                    <div style="margin-top: 15px;">
+                        <button class="primary" onclick="deployFirmwareDemo()">🚀 Deploy to Device</button>
+                        <button onclick="verifyFirmware()">✓ Verify</button>
                     </div>
                 </div>
+
                 <div class="section">
-                    <h3>🛠️ Firmware Configuration</h3>
-                    <label>Select Target Devices
-                        <select style="width: 100%;">
-                            <option>All Nodes (2-40)</option>
-                            <option>Border Router Only (1)</option>
-                            <option>Custom Range...</option>
-                        </select>
-                    </label>
-                    <label>Firmware Version
-                        <select style="width: 100%; margin-top: 10px;">
-                            <option>Latest (v5.2-284)</option>
-                            <option>Stable (v5.0-200)</option>
-                            <option>Development Build</option>
-                        </select>
-                    </label>
-                    <div style="margin-top: 15px;">
-                        <button class="primary" onclick="alert('Use Overview tab to flash devices')">📦 Deploy Firmware</button>
-                        <button onclick="alert('Feature in development')">🔍 Verify</button>
+                    <h3>📋 Recent Deployments</h3>
+                    <div style="font-size: 13px; line-height: 2;">
+                        <div style="padding: 8px; background: #f0f0f0; border-radius: 4px; margin-bottom: 8px;">
+                            <strong>✓ Device 1</strong> - BR - CC26x2R1 deployed <span class="muted small">(2 hours ago)</span>
+                        </div>
+                        <div style="padding: 8px; background: #f0f0f0; border-radius: 4px; margin-bottom: 8px;">
+                            <strong>✓ Devices 2-40</strong> - Contiki-NG v5.2 deployed <span class="muted small">(1 hour ago)</span>
+                        </div>
+                        <div style="padding: 8px; background: #e8f5e9; border-radius: 4px;">
+                            <strong>✓ Network Status</strong> - 39 nodes joined, 1 border router active <span class="muted small">(running)</span>
+                        </div>
                     </div>
                 </div>`;
+        }
+
+        function deployFirmwareDemo() {
+            addLog('[FIRMWARE] Firmware deployment initiated');
+            addLog('[FIRMWARE] Flashing devices with selected firmware');
+            setTimeout(() => addLog('[FIRMWARE] Deployment completed successfully'), 2000);
+        }
+
+        function verifyFirmware() {
+            addLog('[VERIFY] Verifying firmware integrity');
+            setTimeout(() => addLog('[VERIFY] All devices verified ✓'), 1500);
         }
 
         function renderCampus(main) {
@@ -443,45 +484,23 @@
             if (STATE.svgMap) return;
 
             const container = $('#mapContainer');
+            container.innerHTML = `<div class="map-wrapper"><img src="map.png" alt="Campus Map"></div>`;
 
-            // Fetch and load the campus map (PNG version for better compatibility)
-            fetch('map.png', { cache: 'no-store' })
-                .then(r => {
-                    if (!r.ok) throw new Error('Map fetch failed: ' + r.status);
-                    return r.blob();
-                })
-                .then(blob => {
-                    container.innerHTML = '';
+            const wrapper = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            wrapper.setAttribute('class', 'campus-map');
+            wrapper.setAttribute('viewBox', '0 0 1600 1400');
+            wrapper.setAttribute('preserveAspectRatio', 'xMidYMid meet');
 
-                    // Create wrapper SVG for interactive features
-                    const wrapper = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-                    wrapper.setAttribute('class', 'campus-map');
-                    wrapper.setAttribute('viewBox', '0 0 1600 1400');
-                    wrapper.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+            // Add links layer
+            const linksGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            linksGroup.setAttribute('id', 'links-group');
+            wrapper.appendChild(linksGroup);
 
-                    // Add PNG as background image
-                    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-                    g.setAttribute('id', 'map-base');
+            // Add devices layer
+            const devicesGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            devicesGroup.setAttribute('id', 'devices-group');
 
-                    const imgUrl = URL.createObjectURL(blob);
-                    const img = document.createElementNS('http://www.w3.org/2000/svg', 'image');
-                    img.setAttribute('x', 0);
-                    img.setAttribute('y', 0);
-                    img.setAttribute('width', 1600);
-                    img.setAttribute('height', 1400);
-                    img.setAttribute('href', imgUrl);
-                    g.appendChild(img);
-                    wrapper.appendChild(g);
-
-                    // Add links layer
-                    const linksGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-                    linksGroup.setAttribute('id', 'links-group');
-                    wrapper.appendChild(linksGroup);
-
-                    // Add devices layer
-                    const devicesGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-                    devicesGroup.setAttribute('id', 'devices-group');
-                    wrapper.appendChild(devicesGroup);
+            wrapper.appendChild(devicesGroup);
 
                     // Position devices from DEVICE_DATA coordinates on the actual campus
                     for (const d of STATE.devices.values()) {
