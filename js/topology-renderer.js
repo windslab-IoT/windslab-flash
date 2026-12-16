@@ -157,50 +157,46 @@ class TopologyRenderer {
             this.smoothZoomTo(this.zoom * factor, e.clientX, e.clientY);
         });
 
-        // Smooth drag to pan
+        // Smooth drag to pan - improved implementation
         let isPanning = false;
         let startX, startY, startPanX, startPanY;
-        let lastX, lastY;
-        let velocityX = 0, velocityY = 0;
 
         this.svg.addEventListener('mousedown', (e) => {
             isPanning = true;
             this.svg.style.cursor = 'grabbing';
             startX = e.clientX;
             startY = e.clientY;
-            lastX = startX;
-            lastY = startY;
             startPanX = this.panX;
             startPanY = this.panY;
-            velocityX = 0;
-            velocityY = 0;
+            e.preventDefault();
         });
 
-        document.addEventListener('mousemove', (e) => {
+        const handleMouseMove = (e) => {
             if (!isPanning) return;
 
-            const dx = (e.clientX - lastX) / this.zoom;
-            const dy = (e.clientY - lastY) / this.zoom;
+            // Calculate movement in SVG coordinates
+            const clientDX = e.clientX - startX;
+            const clientDY = e.clientY - startY;
 
-            velocityX = dx;
-            velocityY = dy;
+            const svgDX = clientDX / this.zoom;
+            const svgDY = clientDY / this.zoom;
 
-            const newPanX = startPanX + (e.clientX - startX) / this.zoom;
-            const newPanY = startPanY + (e.clientY - startY) / this.zoom;
+            // Update pan position
+            this.panX = startPanX + svgDX;
+            this.panY = startPanY + svgDY;
 
-            this.panX = newPanX;
-            this.panY = newPanY;
             this.constrainPan();
             this.updateTransform();
+        };
 
-            lastX = e.clientX;
-            lastY = e.clientY;
-        });
-
-        document.addEventListener('mouseup', () => {
+        const handleMouseUp = (e) => {
+            if (!isPanning) return;
             isPanning = false;
             this.svg.style.cursor = 'grab';
-        });
+        };
+
+        document.addEventListener('mousemove', handleMouseMove);
+        document.addEventListener('mouseup', handleMouseUp);
 
         // Clicking on device markers
         this.svg.addEventListener('click', (e) => {
