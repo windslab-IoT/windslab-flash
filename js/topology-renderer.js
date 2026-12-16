@@ -259,20 +259,30 @@ class TopologyRenderer {
     }
 
     constrainPan() {
-        // Keep map content centered, minimize blank space
+        // Allow panning when zoomed in, center when zoomed out
         const viewportWidth = this.viewBoxWidth / this.zoom;
         const viewportHeight = this.viewBoxHeight / this.zoom;
 
-        // Hard constraints: never show more than map bounds
-        // Minimum pan: left/top edge can't go past right/bottom viewport
-        // Maximum pan: right/bottom edge can't go past left/top viewport
-        const minPanX = Math.min(0, this.viewBoxWidth - viewportWidth);
-        const maxPanX = 0;
-        const minPanY = Math.min(0, this.viewBoxHeight - viewportHeight);
-        const maxPanY = 0;
+        // Calculate how much the map extends beyond viewport
+        const panRangeX = this.viewBoxWidth - viewportWidth;
+        const panRangeY = this.viewBoxHeight - viewportHeight;
 
-        this.panX = Math.max(minPanX, Math.min(this.panX, maxPanX));
-        this.panY = Math.max(minPanY, Math.min(this.panY, maxPanY));
+        // If map fits in viewport, center it; otherwise allow panning
+        if (panRangeX <= 0) {
+            // Map fits horizontally, center it
+            this.panX = panRangeX / 2;
+        } else {
+            // Map is wider than viewport, allow panning
+            this.panX = Math.max(0, Math.min(this.panX, panRangeX));
+        }
+
+        if (panRangeY <= 0) {
+            // Map fits vertically, center it
+            this.panY = panRangeY / 2;
+        } else {
+            // Map is taller than viewport, allow panning
+            this.panY = Math.max(0, Math.min(this.panY, panRangeY));
+        }
     }
 
     updateTransform() {
