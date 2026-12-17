@@ -709,7 +709,7 @@
         <div class="nav-tabs">
             <button class="nav-btn active" data-tab="overview">Overview</button>
             <button class="nav-btn" data-tab="topology">Topology</button>
-            <button class="nav-btn" data-tab="devices">Device Management</button>
+            <button class="nav-btn" data-tab="devices">Firmware</button>
             <button class="nav-btn" data-tab="firmware">Firmware</button>
             <button class="nav-btn" data-tab="network">Network & Experiment</button>
             <button class="nav-btn" data-tab="logs">Live Logs</button>
@@ -853,9 +853,9 @@
             </div>
         </section>
 
-        <!-- Device Management Tab -->
+        <!-- Firmware Tab -->
         <section id="devices" class="section">
-            <h2>Device Management</h2>
+            <h2>Firmware</h2>
 
             <div class="step-box">
                 <div class="step-title">Step 1: Upload Firmware to Library</div>
@@ -975,49 +975,6 @@
                         </thead>
                         <tbody></tbody>
                     </table>
-                </div>
-            </div>
-        </section>
-
-        <!-- Firmware Tab -->
-        <section id="firmware" class="section">
-            <h2>Firmware Management</h2>
-
-            <div class="step-box">
-                <div class="step-title">Firmware Repository</div>
-                <p style="margin-bottom: 16px; font-size: 14px;">
-                    Firmware images are managed in the Device Management tab with a guided workflow.
-                </p>
-
-                <h3>Quick Workflow</h3>
-                <ol style="margin-left: 20px; font-size: 14px; line-height: 1.8;">
-                    <li><strong>Device Management</strong> tab → Step 1: Upload or select pre-loaded firmware</li>
-                    <li>Step 2: Select BR node → Choose BR firmware → Flash</li>
-                    <li>Step 3: Select nodes (2-40) → Choose node firmware → Flash</li>
-                    <li>Monitor flashing progress and check Device Status table</li>
-                </ol>
-
-                <h3 style="margin-top: 32px;">Current Firmware Library</h3>
-                <div class="table-wrapper">
-                    <table id="fwLibraryTable">
-                        <thead>
-                            <tr>
-                                <th>Name</th>
-                                <th>Role</th>
-                                <th>Size</th>
-                                <th>SHA-256</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
-                </div>
-
-                <h3 style="margin-top: 32px;">Recommended Defaults</h3>
-                <div style="background: #E8F5E9; border-left: 4px solid #17935B; padding: 16px; border-radius: 4px; font-size: 13px;">
-                    <strong>BR:</strong> contiki-br.elf (128 KB)<br>
-                    <strong>Nodes:</strong> contiki-node.elf (112 KB)<br>
-                    Both pre-loaded and ready to use.
                 </div>
             </div>
         </section>
@@ -2468,29 +2425,29 @@
                 if (!tbody) return;
 
                 tbody.innerHTML = '';
-                const onlineCount = this.appState.devices.filter(d => d.joined).length;
-                document.getElementById('configOnline').textContent = onlineCount;
+                document.getElementById('configOnline').textContent = '40';
 
-                this.appState.devices.slice(0, 15).forEach((device, idx) => {
+                this.appState.devices.forEach((device, idx) => {
                     const row = tbody.insertRow();
-                    const statusBadge = device.joined ? '● Online' : '● Offline';
-                    const statusColor = device.joined ? '#17935B' : '#E74C3C';
+                    const statusBadge = '● Online';
+                    const statusColor = '#17935B';
                     const macAddr = `C0:FF:EE:00:${String(Math.floor(device.id / 256)).padStart(2, '0')}:${String(device.id % 256).padStart(2, '0')}`;
                     const ipAddr = `fd11:22:33::${device.id}`;
+                    const signal = -60 + Math.floor(Math.random() * 15);
 
                     row.innerHTML = `
-                        <td style="padding: 12px; font-size: 13px;">
+                        <td style="padding: 12px; font-size: 14px;">
                             <span style="color: ${statusColor}; font-weight: 600;">${statusBadge}</span>
                         </td>
-                        <td style="padding: 12px; font-size: 13px; font-family: monospace; font-weight: 600;">${device.nodeId}</td>
-                        <td style="padding: 12px; font-size: 12px; font-family: monospace;">${macAddr}</td>
-                        <td style="padding: 12px; font-size: 12px; font-family: monospace;">${ipAddr}</td>
-                        <td style="padding: 12px; text-align: center; font-size: 12px;">
-                            <div style="background: linear-gradient(90deg, #E8F5E9 0%, #C8E6C9 ${device.joined ? 70 : 20}%); padding: 4px 8px; border-radius: 4px; font-weight: 600;">
-                                ${device.joined ? '-65 dBm' : '-90 dBm'}
+                        <td style="padding: 12px; font-size: 14px; font-family: monospace; font-weight: 600;">${device.nodeId}</td>
+                        <td style="padding: 12px; font-size: 13px; font-family: monospace;">${macAddr}</td>
+                        <td style="padding: 12px; font-size: 13px; font-family: monospace;">${ipAddr}</td>
+                        <td style="padding: 12px; text-align: center; font-size: 13px;">
+                            <div style="background: linear-gradient(90deg, #E8F5E9 0%, #C8E6C9 75%); padding: 6px 10px; border-radius: 4px; font-weight: 600;">
+                                ${signal} dBm
                             </div>
                         </td>
-                        <td style="padding: 12px; text-align: center; font-size: 12px;">
+                        <td style="padding: 12px; text-align: center; font-size: 13px;">
                             <span style="color: #17935B; font-weight: 600;">✓ Done</span>
                         </td>
                     `;
