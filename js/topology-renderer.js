@@ -260,6 +260,7 @@ class TopologyRenderer {
 
     constrainPan() {
         // Allow panning when zoomed in, center when zoomed out
+        // Using positive pan values in translate(panX, panY)
         const viewportWidth = this.viewBoxWidth / this.zoom;
         const viewportHeight = this.viewBoxHeight / this.zoom;
 
@@ -269,25 +270,26 @@ class TopologyRenderer {
 
         // If map fits in viewport, center it; otherwise allow panning
         if (panRangeX <= 0) {
-            // Map fits horizontally, center it
+            // Map fits horizontally, center it (negative translate pushes right)
             this.panX = panRangeX / 2;
         } else {
-            // Map is wider than viewport, allow panning
+            // Map is wider than viewport, allow panning (0 to panRangeX)
             this.panX = Math.max(0, Math.min(this.panX, panRangeX));
         }
 
         if (panRangeY <= 0) {
-            // Map fits vertically, center it
+            // Map fits vertically, center it (negative translate pushes down)
             this.panY = panRangeY / 2;
         } else {
-            // Map is taller than viewport, allow panning
+            // Map is taller than viewport, allow panning (0 to panRangeY)
             this.panY = Math.max(0, Math.min(this.panY, panRangeY));
         }
     }
 
     updateTransform() {
         // Apply transform to all groups (map, links, nodes)
-        const transform = `translate(${-this.panX}, ${-this.panY}) scale(${this.zoom})`;
+        // Use positive pan values in transform (like reference implementation)
+        const transform = `translate(${this.panX}, ${this.panY}) scale(${this.zoom})`;
         const mapGroup = document.getElementById('map-background');
         if (mapGroup) {
             mapGroup.setAttribute('transform', transform);
