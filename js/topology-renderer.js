@@ -439,32 +439,28 @@ class TopologyRenderer {
 
     smoothZoomTo(targetZoom, centerX, centerY) {
         const startZoom = this.zoom;
-        const duration = 300; // ms
+        const duration = 300;
         const startTime = Date.now();
 
         const rect = this.svg.getBoundingClientRect();
         const svgX = (centerX - rect.left) / rect.width * this.viewBoxWidth;
         const svgY = (centerY - rect.top) / rect.height * this.viewBoxHeight;
 
-        // Clamp target zoom
         targetZoom = Math.max(this.minZoom, Math.min(this.maxZoom, targetZoom));
 
         const startPanX = this.panX;
         const startPanY = this.panY;
 
+        // Calculate target pan: newPanX = startPanX + svgX*(startZoom - targetZoom)
+        const targetPanX = startPanX + svgX * (startZoom - targetZoom);
+        const targetPanY = startPanY + svgY * (startZoom - targetZoom);
+
         const animate = () => {
             const elapsed = Date.now() - startTime;
             const progress = Math.min(elapsed / duration, 1);
-
-            // Easing function (ease-out cubic)
             const easeProgress = 1 - Math.pow(1 - progress, 3);
 
             this.zoom = startZoom + (targetZoom - startZoom) * easeProgress;
-
-            // Adjust pan to keep center point constant
-            const targetPanX = svgX - (svgX - startPanX) * (this.zoom / startZoom);
-            const targetPanY = svgY - (svgY - startPanY) * (this.zoom / startZoom);
-
             this.panX = startPanX + (targetPanX - startPanX) * easeProgress;
             this.panY = startPanY + (targetPanY - startPanY) * easeProgress;
 
