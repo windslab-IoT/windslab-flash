@@ -464,11 +464,14 @@ class TopologyRenderer {
             this.panX = startPanX + (targetPanX - startPanX) * easeProgress;
             this.panY = startPanY + (targetPanY - startPanY) * easeProgress;
 
-            this.constrainPan();
             this.updateTransform();
 
             if (progress < 1) {
                 requestAnimationFrame(animate);
+            } else {
+                // Only constrain at the end of animation
+                this.constrainPan();
+                this.updateTransform();
             }
         };
 
