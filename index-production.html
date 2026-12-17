@@ -444,48 +444,59 @@
         }
 
         .metric-card {
-            background: linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 100%);
-            border: 2px solid transparent;
-            border-radius: 12px;
-            padding: 20px;
+            border-radius: 16px;
+            padding: 24px;
             text-align: center;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-            transition: all 0.3s;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+            transition: all 0.3s ease;
+            border: none;
+            position: relative;
+            overflow: hidden;
+            color: white;
         }
 
         .metric-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+            transform: translateY(-6px);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.2);
         }
 
-        .metric-card:nth-child(1) { border-top-color: #1B4FBF; }
-        .metric-card:nth-child(2) { border-top-color: #7B2CBF; }
-        .metric-card:nth-child(3) { border-top-color: #FF6F00; }
-        .metric-card:nth-child(4) { border-top-color: #00897B; }
+        .metric-card:nth-child(1) {
+            background: linear-gradient(135deg, #1B4FBF 0%, #2563eb 100%);
+        }
+        .metric-card:nth-child(2) {
+            background: linear-gradient(135deg, #7B2CBF 0%, #9333ea 100%);
+        }
+        .metric-card:nth-child(3) {
+            background: linear-gradient(135deg, #FF6F00 0%, #FF8A33 100%);
+        }
+        .metric-card:nth-child(4) {
+            background: linear-gradient(135deg, #00897B 0%, #00B8A9 100%);
+        }
 
         .metric-label {
             font-size: 12px;
-            color: var(--text-muted);
+            color: rgba(255,255,255,0.85);
             text-transform: uppercase;
             letter-spacing: 0.5px;
-            margin-bottom: 8px;
+            margin-bottom: 12px;
             font-weight: 600;
         }
 
         .metric-value {
-            font-size: 32px;
+            font-size: 36px;
             font-weight: 700;
             margin-bottom: 4px;
+            color: white;
         }
 
-        .metric-card:nth-child(1) .metric-value { color: #1B4FBF; }
-        .metric-card:nth-child(2) .metric-value { color: #7B2CBF; }
-        .metric-card:nth-child(3) .metric-value { color: #FF6F00; }
-        .metric-card:nth-child(4) .metric-value { color: #00897B; }
+        .metric-card:nth-child(1) .metric-value { color: #FFFFFF; }
+        .metric-card:nth-child(2) .metric-value { color: #FFFFFF; }
+        .metric-card:nth-child(3) .metric-value { color: #FFFFFF; }
+        .metric-card:nth-child(4) .metric-value { color: #FFFFFF; }
 
         .metric-unit {
             font-size: 12px;
-            color: var(--text-muted);
+            color: rgba(255,255,255,0.8);
         }
 
         .chart-container {
