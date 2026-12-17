@@ -1697,19 +1697,23 @@
 
             renderFirmwareTable() {
                 const tbody = document.querySelector('#firmwareTable tbody');
-                tbody.innerHTML = '';
+                if (tbody) {
+                    tbody.innerHTML = '';
 
-                this.appState.firmwareLibrary.forEach((fw, hash) => {
-                    const row = tbody.insertRow();
-                    row.innerHTML = `
-                        <td>${fw.name}</td>
-                        <td>${fw.role}</td>
-                        <td>${fw.size}</td>
-                        <td><code>${fw.hash}...</code></td>
-                        <td>${fw.timestamp}</td>
-                        <td><button class="btn-secondary btn-small" onclick="app.removeFirmware('${hash}')">Remove</button></td>
-                    `;
-                });
+                    this.appState.firmwareLibrary.forEach((fw, hash) => {
+                        const row = tbody.insertRow();
+                        row.innerHTML = `
+                            <td>${fw.name}</td>
+                            <td>${fw.role}</td>
+                            <td>${fw.size}</td>
+                            <td><code>${fw.hash}...</code></td>
+                            <td>${fw.timestamp}</td>
+                            <td><button class="btn-secondary btn-small" onclick="app.removeFirmware('${hash}')">Remove</button></td>
+                        `;
+                    });
+                } else {
+                    console.warn('#firmwareTable tbody not found (may not be on this page)');
+                }
 
                 this.renderFirmwareLibraryTab();
                 this.updateFirmwareSelects();
@@ -1720,6 +1724,7 @@
                 if (!fwLibTable) return;
 
                 const tbody = fwLibTable.querySelector('tbody');
+                if (!tbody) return;
                 tbody.innerHTML = '';
 
                 this.appState.firmwareLibrary.forEach((fw, hash) => {
@@ -1740,22 +1745,29 @@
             updateFirmwareSelects() {
                 // Update BR firmware select
                 const brSelect = document.getElementById('brFirmwareSelect');
-                brSelect.innerHTML = '<option value="">-- No firmware selected --</option>';
+                if (brSelect) {
+                    brSelect.innerHTML = '<option value="">-- No firmware selected --</option>';
+                }
 
                 // Update Node firmware select
                 const nodeSelect = document.getElementById('nodeFirmwareSelect');
+                if (!nodeSelect) return;
                 nodeSelect.innerHTML = '<option value="">-- No firmware selected --</option>';
 
                 this.appState.firmwareLibrary.forEach((fw, hash) => {
-                    const brOpt = document.createElement('option');
-                    brOpt.value = hash;
-                    brOpt.textContent = fw.name + (fw.role === 'br' ? ' (BR)' : '');
-                    brSelect.appendChild(brOpt);
+                    if (brSelect) {
+                        const brOpt = document.createElement('option');
+                        brOpt.value = hash;
+                        brOpt.textContent = fw.name + (fw.role === 'br' ? ' (BR)' : '');
+                        brSelect.appendChild(brOpt);
+                    }
 
-                    const nodeOpt = document.createElement('option');
-                    nodeOpt.value = hash;
-                    nodeOpt.textContent = fw.name + (fw.role !== 'br' ? ' (Node)' : '');
-                    nodeSelect.appendChild(nodeOpt);
+                    if (nodeSelect) {
+                        const nodeOpt = document.createElement('option');
+                        nodeOpt.value = hash;
+                        nodeOpt.textContent = fw.name + (fw.role !== 'br' ? ' (Node)' : '');
+                        nodeSelect.appendChild(nodeOpt);
+                    }
                 });
             }
 
@@ -1767,6 +1779,10 @@
 
             renderDeviceGrid() {
                 const grid = document.getElementById('deviceGrid');
+                if (!grid) {
+                    console.warn('deviceGrid element not found (may not be on this page)');
+                    return;
+                }
                 grid.innerHTML = '';
 
                 for (let i = 2; i <= 40; i++) {
@@ -2204,13 +2220,17 @@
 
             updateNetworkDisplay() {
                 const metrics = this.appState.networkMetrics;
-                document.getElementById('topoJoined').textContent = metrics.joinedCount || 0;
-                document.getElementById('topoHops').textContent = metrics.maxHops || 0;
-                document.getElementById('topoAvgHops').textContent = (metrics.avgHops || 0).toFixed(1);
-                document.getElementById('topoBrChildren').textContent = metrics.brChildren || 0;
-                document.getElementById('statusDevices').textContent = `${metrics.joinedCount || 0}/40`;
-                document.getElementById('overviewJoined').textContent = metrics.joinedCount || 0;
-                document.getElementById('overviewHops').textContent = metrics.maxHops || 0;
+                const safeSet = (id, value) => {
+                    const el = document.getElementById(id);
+                    if (el) el.textContent = value;
+                };
+                safeSet('topoJoined', metrics.joinedCount || 0);
+                safeSet('topoHops', metrics.maxHops || 0);
+                safeSet('topoAvgHops', (metrics.avgHops || 0).toFixed(1));
+                safeSet('topoBrChildren', metrics.brChildren || 0);
+                safeSet('statusDevices', `${metrics.joinedCount || 0}/40`);
+                safeSet('overviewJoined', metrics.joinedCount || 0);
+                safeSet('overviewHops', metrics.maxHops || 0);
             }
 
             updateMetricsChart() {
@@ -2218,8 +2238,15 @@
                     this.metricsChart.destroy();
                 }
 
-                const metric = document.getElementById('metricsChart').value;
-                const ctx = document.getElementById('metricsCanvas').getContext('2d');
+                const metricsChartEl = document.getElementById('metricsChart');
+                const metricsCanvasEl = document.getElementById('metricsCanvas');
+                if (!metricsChartEl || !metricsCanvasEl) {
+                    console.warn('Metrics chart elements not found');
+                    return;
+                }
+
+                const metric = metricsChartEl.value;
+                const ctx = metricsCanvasEl.getContext('2d');
 
                 const data = this.appState.metricsTimeSeries.map(d => d[metric] || 0);
                 const labels = this.appState.metricsTimeSeries.map((d, i) => `${Math.round(d.time / 1000)}s`);
@@ -2307,63 +2334,79 @@
             }
 
             renderDeviceTable() {
-                const tbody = document.querySelector('#deviceTable tbody');
-                tbody.innerHTML = '';
+                const deviceTableElement = document.querySelector('#deviceTable tbody');
+                if (deviceTableElement) {
+                    deviceTableElement.innerHTML = '';
 
-                this.appState.devices.forEach((device, id) => {
-                    const row = tbody.insertRow();
-                    row.innerHTML = `
-                        <td><strong>#${device.id}</strong></td>
-                        <td><code style="font-weight: 600; color: #1B4FBF;">${device.nodeId}</code></td>
-                        <td>${device.hardware}</td>
-                        <td><span class="badge badge-${device.flashStatus === 'flashed' ? 'success' : 'warning'}">${device.flashStatus}</span></td>
-                        <td><span class="badge badge-${device.joined ? 'success' : 'danger'}">${device.networkStatus}</span></td>
-                        <td>${device.etx.toFixed(2)}</td>
-                    `;
+                    this.appState.devices.forEach((device, id) => {
+                        const row = deviceTableElement.insertRow();
+                        row.innerHTML = `
+                            <td><strong>#${device.id}</strong></td>
+                            <td><code style="font-weight: 600; color: #1B4FBF;">${device.nodeId}</code></td>
+                            <td>${device.hardware}</td>
+                            <td><span class="badge badge-${device.flashStatus === 'flashed' ? 'success' : 'warning'}">${device.flashStatus}</span></td>
+                            <td><span class="badge badge-${device.joined ? 'success' : 'danger'}">${device.networkStatus}</span></td>
+                            <td>${device.etx.toFixed(2)}</td>
+                        `;
 
-                    row.style.cursor = 'pointer';
-                    row.onclick = () => this.showDevicePanel(id);
-                });
+                        row.style.cursor = 'pointer';
+                        row.onclick = () => this.showDevicePanel(id);
+                    });
+                } else {
+                    console.warn('#deviceTable tbody not found (may not be on this page)');
+                }
 
                 // Also update overview devices table
                 this.updateOverviewDeviceTable();
             }
 
             updateOverviewDeviceTable() {
-                const tbody = document.querySelector('#overviewDeviceTable tbody');
-                if (!tbody) return;
+                const table = document.getElementById('overviewDeviceTable');
+                const tbody = table ? table.querySelector('tbody') : null;
+
+                if (!tbody) {
+                    console.warn('Connected Devices table tbody not found');
+                    return;
+                }
 
                 tbody.innerHTML = '';
-                document.getElementById('configOnline').textContent = '40';
+                const onlineCount = this.appState.devices.size;
+                const configOnline = document.getElementById('configOnline');
+                if (configOnline) configOnline.textContent = onlineCount;
 
-                this.appState.devices.forEach((device, idx) => {
-                    const row = tbody.insertRow();
-                    const statusBadge = '● Online';
-                    const statusColor = '#17935B';
-                    const macAddr = `C0:FF:EE:00:${String(Math.floor(device.id / 256)).padStart(2, '0')}:${String(device.id % 256).padStart(2, '0')}`;
-                    const ipAddr = `fd11:22:33::${device.id}`;
-                    const signal = -60 + Math.floor(Math.random() * 15);
-                    const nodeId = device.id === 1 ? 'BR' : `Node ${device.id}`;
-                    const nodeNum = String(device.id).padStart(2, '0');
+                try {
+                    this.appState.devices.forEach((device, idx) => {
+                        const row = tbody.insertRow();
+                        const statusBadge = '● Online';
+                        const statusColor = '#17935B';
+                        const macAddr = `C0:FF:EE:00:${String(Math.floor(device.id / 256)).padStart(2, '0')}:${String(device.id % 256).padStart(2, '0')}`;
+                        const ipAddr = `fd11:22:33::${device.id}`;
+                        const signal = -60 + Math.floor(Math.random() * 15);
+                        const nodeId = device.id === 1 ? 'BR' : `Node ${device.id}`;
+                        const nodeNum = String(device.id).padStart(2, '0');
 
-                    row.innerHTML = `
-                        <td style="padding: 12px; font-size: 14px;">
-                            <span style="color: ${statusColor}; font-weight: 600;">${statusBadge}</span>
-                        </td>
-                        <td style="padding: 12px; font-size: 14px; font-family: monospace; font-weight: 700;">${nodeNum} - ${nodeId}</td>
-                        <td style="padding: 12px; font-size: 13px; font-family: monospace;">${macAddr}</td>
-                        <td style="padding: 12px; font-size: 13px; font-family: monospace;">${ipAddr}</td>
-                        <td style="padding: 12px; text-align: center; font-size: 13px;">
-                            <div style="background: linear-gradient(90deg, #E8F5E9 0%, #C8E6C9 75%); padding: 6px 10px; border-radius: 4px; font-weight: 600;">
-                                ${signal} dBm
-                            </div>
-                        </td>
-                        <td style="padding: 12px; text-align: center; font-size: 13px;">
-                            <span style="color: #17935B; font-weight: 600;">✓ Done</span>
-                        </td>
-                    `;
-                    row.style.borderBottom = '1px solid var(--border)';
-                });
+                        row.innerHTML = `
+                            <td style="padding: 12px; font-size: 14px;">
+                                <span style="color: ${statusColor}; font-weight: 600;">${statusBadge}</span>
+                            </td>
+                            <td style="padding: 12px; font-size: 14px; font-family: monospace; font-weight: 700;">${nodeNum} - ${nodeId}</td>
+                            <td style="padding: 12px; font-size: 13px; font-family: monospace;">${macAddr}</td>
+                            <td style="padding: 12px; font-size: 13px; font-family: monospace;">${ipAddr}</td>
+                            <td style="padding: 12px; text-align: center; font-size: 13px;">
+                                <div style="background: linear-gradient(90deg, #E8F5E9 0%, #C8E6C9 75%); padding: 6px 10px; border-radius: 4px; font-weight: 600;">
+                                    ${signal} dBm
+                                </div>
+                            </td>
+                            <td style="padding: 12px; text-align: center; font-size: 13px;">
+                                <span style="color: #17935B; font-weight: 600;">✓ Done</span>
+                            </td>
+                        `;
+                        row.style.borderBottom = '1px solid #E0E6ED';
+                    });
+                    console.log('Updated overview device table with', onlineCount, 'devices');
+                } catch(err) {
+                    console.error('Error updating device table:', err);
+                }
             }
 
             updateSelectedCount() {
@@ -2552,20 +2595,39 @@
             }
 
             renderUI() {
-                this.renderDeviceGrid();
-                this.renderDeviceTable();
-                this.renderFirmwareTable();
-                this.updateNetworkDisplay();
-                this.updateSelectedCount();
-                this.updateBRFirmwarePreview();
-                this.updateNodeFirmwarePreview();
-                this.drawTopologyDiagram();
+                try {
+                    console.log('renderUI called');
+                    this.renderDeviceGrid();
+                    console.log('renderDeviceGrid done');
+                    this.renderDeviceTable();
+                    console.log('renderDeviceTable done');
+                    this.renderFirmwareTable();
+                    console.log('renderFirmwareTable done');
+                    this.updateNetworkDisplay();
+                    console.log('updateNetworkDisplay done');
+                    this.updateSelectedCount();
+                    console.log('updateSelectedCount done');
+                    this.updateBRFirmwarePreview();
+                    console.log('updateBRFirmwarePreview done');
+                    this.updateNodeFirmwarePreview();
+                    console.log('updateNodeFirmwarePreview done');
+                    this.drawTopologyDiagram();
+                    console.log('drawTopologyDiagram done');
+                    console.log('renderUI completed successfully');
+                } catch(err) {
+                    console.error('Error in renderUI:', err);
+                    console.error(err.stack);
+                }
             }
 
             drawTopologyDiagram() {
                 const svg = document.getElementById('topologySvg');
-                if (!svg) return;
+                if (!svg) {
+                    console.warn('topologySvg element not found');
+                    return;
+                }
 
+                console.log('Drawing topology diagram');
                 svg.innerHTML = '';
 
                 const nodeRadius = 35;
@@ -2709,6 +2771,7 @@
 
         // Initialize application
         const app = new WiNDSApplication();
+        console.log('App initialized. Devices count:', app.appState.devices.size);
 
         // Auto-start metrics fluctuation
         setInterval(() => {
@@ -2872,6 +2935,7 @@
 
         // Draw links and nodes
         function drawMapLinks() {
+          console.log('drawMapLinks called');
           links.innerHTML = '';
           Object.entries(parentChildMap).forEach(([parentId, childIds]) => {
             const parent = nodeData[parentId];
@@ -2893,6 +2957,7 @@
         }
 
         function drawMapNodes() {
+          console.log('drawMapNodes called, nodeData count:', Object.keys(nodeData).length);
           nodesDiv.innerHTML = '';
           Object.entries(nodeData).forEach(([id, node]) => {
             const marker = document.createElement('div');

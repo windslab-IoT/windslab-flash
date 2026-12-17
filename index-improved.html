@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WiNDS-Lab 6TiSCH Testbed</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --primary: #1B4FBF;
+            --secondary: #7B2CBF;
+            --accent: #17935B;
+            --warning: #E67E22;
+            --danger: #E74C3C;
+            --info: #0097A7;
+            --success: #27AE60;
+            --bg: #0F1419;
+            --surface: #1A1F2E;
+            --surface-alt: #242A38;
+            --text: #E0E0E0;
+            --text-muted: #9CA3AF;
+            --border: #2A3A4A;
+            --shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        html, body {
+            height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, monospace;
+            overflow: hidden;
+        }
+
+        /* ===== LAYOUT ===== */
+        .app-container {
+            display: flex;
+            height: 100vh;
+            flex-direction: column;
+        }
+
+        header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow);
+            z-index: 1000;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex: 1;
+        }
+
+        .logo-section h1 {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 0;
+        }
+
+        .logo-section p {
+            font-size: 10px;
+            color: var(--text-muted);
+            margin: 0;
+        }
+
+        .header-status {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            font-size: 11px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(39, 174, 96, 0.4); }
+            50% { opacity: 0.8; box-shadow: 0 0 0 4px rgba(39, 174, 96, 0.1); }
+        }
+
+        /* ===== MAIN CONTENT ===== */
+        .main-wrapper {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* ===== MAP SECTION ===== */
+        .map-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .map-toolbar {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 10px 16px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            overflow-x: auto;
+        }
+
+        .toolbar-label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-right: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        .toolbar-btn {
+            padding: 6px 12px;
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .toolbar-btn:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .toolbar-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        #mapContainer {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, #1a1f2e 0%, #0f1419 100%);
+        }
+
+        #mapImage {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+        #nodesContainer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        #linksCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .node-marker {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            border: 2px solid white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.5);
+            font-size: 7px;
+            font-weight: 700;
+            color: white;
+            z-index: 10;
+        }
+
+        .node-marker.br {
+            background: var(--secondary);
+            border-color: #5A1A99;
+            width: 12px;
+            height: 12px;
+        }
+
+        .node-marker.relay {
+            background: var(--warning);
+            border-color: #D65A1E;
+        }
+
+        .node-marker.sensor {
+            background: var(--accent);
+            border-color: #0F5D3B;
+        }
+
+        .node-marker.selected {
+            transform: scale(1.5);
+            z-index: 50;
+            box-shadow: 0 0 8px rgba(27, 79, 191, 0.8);
+        }
+
+        .node-label {
+            position: absolute;
+            font-size: 9px;
+            font-weight: 600;
+            color: var(--text);
+            white-space: nowrap;
+            pointer-events: none;
+            margin-top: 8px;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+            margin-left: -15px;
+        }
+
+        .map-controls {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            z-index: 20;
+        }
+
+        .map-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 4px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            color: var(--text);
+        }
+
+        .map-btn:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* ===== INSPECTION PANEL ===== */
+        .inspection-panel {
+            position: absolute;
+            right: -400px;
+            top: 0;
+            width: 350px;
+            height: 100%;
+            background: var(--surface);
+            border-left: 1px solid var(--border);
+            padding: 16px;
+            overflow-y: auto;
+            transition: right 0.3s ease;
+            z-index: 40;
+            box-shadow: -2px 0 8px rgba(0,0,0,0.3);
+        }
+
+        .inspection-panel.open {
+            right: 0;
+        }
+
+        .panel-close {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 24px;
+            height: 24px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 18px;
+            color: var(--text-muted);
+            transition: color 0.2s;
+        }
+
+        .panel-close:hover {
+            color: var(--text);
+        }
+
+        .panel-header {
+            margin-bottom: 20px;
+            padding-right: 24px;
+        }
+
+        .panel-node-id {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 4px;
+        }
+
+        .panel-role {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--primary);
+            text-transform: uppercase;
+        }
+
+        .panel-online {
+            font-size: 11px;
+            color: var(--success);
+            margin-top: 4px;
+        }
+
+        .panel-section {
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .panel-section:last-child {
+            border-bottom: none;
+        }
+
+        .panel-label {
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        .panel-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            font-size: 11px;
+            border-bottom: 1px solid rgba(42, 58, 74, 0.5);
+        }
+
+        .panel-row:last-child {
+            border-bottom: none;
+        }
+
+        .panel-key {
+            color: var(--text-muted);
+        }
+
+        .panel-value {
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .panel-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .panel-btn {
+            flex: 1;
+            padding: 6px 10px;
+            background: var(--primary);
+            border: none;
+            border-radius: 4px;
+            color: white;
+            font-size: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .panel-btn:hover {
+            background: #1340A0;
+        }
+
+        /* ===== DASHBOARD SECTION ===== */
+        .dashboard-section {
+            display: none;
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .dashboard-section.active {
+            display: block;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .metric-card {
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 12px;
+            box-shadow: var(--shadow);
+        }
+
+        .metric-label {
+            font-size: 9px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 4px;
+        }
+
+        .metric-trend {
+            font-size: 10px;
+            color: var(--success);
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .chart-container {
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 12px;
+            box-shadow: var(--shadow);
+        }
+
+        .chart-title {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
+
+        canvas {
+            max-height: 150px;
+        }
+
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .inspection-panel {
+                width: 100%;
+                right: -100%;
+            }
+
+            .map-toolbar {
+                flex-wrap: wrap;
+            }
+
+            .toolbar-label {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <!-- HEADER -->
+    <header>
+        <div class="header-left">
+            <div class="logo-section">
+                <h1>WiNDS-Lab</h1>
+                <p>6TiSCH Testbed</p>
+            </div>
+        </div>
+        <div class="header-status">
+            <div>
+                <div class="status-dot"></div>
+            </div>
+            <div>
+                <span id="onlineCount">40</span>/40 Online
+            </div>
+            <div style="color: var(--primary); font-weight: 600;">Demo Mode</div>
+        </div>
+    </header>
+
+    <div class="main-wrapper">
+        <!-- MAP SECTION -->
+        <div class="map-section">
+            <!-- Toolbar -->
+            <div class="map-toolbar">
+                <span class="toolbar-label">View</span>
+                <button class="toolbar-btn active" data-view="map" onclick="switchView('map')">Campus Map</button>
+                <button class="toolbar-btn" data-view="topology" onclick="switchView('topology')">RPL Topology</button>
+                <button class="toolbar-btn" data-view="devices" onclick="switchView('devices')">Device Table</button>
+                <span style="margin-left: auto; display: flex; gap: 8px;">
+                    <span class="toolbar-label">Controls</span>
+                    <button class="toolbar-btn" onclick="toggleLinks()">Show Links</button>
+                    <button class="toolbar-btn" onclick="showMetrics()">Live Metrics</button>
+                    <button class="toolbar-btn" onclick="fitView()">Fit View</button>
+                    <button class="toolbar-btn" onclick="fullscreen()">Full Screen</button>
+                </span>
+            </div>
+
+            <!-- Map Container -->
+            <div id="mapContainer">
+                <img id="mapImage" src="campus-map.svg" alt="Campus Map" style="display: none;">
+                <canvas id="linksCanvas"></canvas>
+                <div id="nodesContainer"></div>
+                <div class="map-controls">
+                    <button class="map-btn" title="Zoom In" onclick="mapZoomIn()">+</button>
+                    <button class="map-btn" title="Zoom Out" onclick="mapZoomOut()">−</button>
+                    <button class="map-btn" title="Reset" onclick="mapReset()">⊙</button>
+                </div>
+            </div>
+
+            <!-- Inspection Panel -->
+            <div id="inspectionPanel" class="inspection-panel">
+                <button class="panel-close" onclick="closePanel()">✕</button>
+                <div class="panel-header">
+                    <div class="panel-node-id" id="panelNodeId">Node 01</div>
+                    <div class="panel-role" id="panelRole">Border Router</div>
+                    <div class="panel-online">● ONLINE</div>
+                </div>
+                <div id="panelContent"></div>
+            </div>
+        </div>
+
+        <!-- DASHBOARD SECTION -->
+        <div class="dashboard-section active" id="metricsView">
+            <h3 style="margin-bottom: 16px; color: var(--primary);">Network Metrics</h3>
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-label">Nodes Online</div>
+                    <div class="metric-value" id="metricOnline">40</div>
+                    <div class="metric-trend">↔ Stable</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Packet Delivery</div>
+                    <div class="metric-value" id="metricPDR">91%</div>
+                    <div class="metric-trend" id="trendPDR">↑ +0.3%</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Radio Duty Cycle</div>
+                    <div class="metric-value" id="metricRDC">25%</div>
+                    <div class="metric-trend" id="trendRDC">↓ -1.2%</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">End-to-End Latency</div>
+                    <div class="metric-value" id="metricLatency">20</div>
+                    <div class="metric-trend" id="trendLatency">↓ -2.1s</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Avg ETX</div>
+                    <div class="metric-value" id="metricETX">1.65</div>
+                    <div class="metric-trend" id="trendETX">↑ +0.05</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Max Hops</div>
+                    <div class="metric-value" id="metricHops">4</div>
+                    <div class="metric-trend">↔ Stable</div>
+                </div>
+            </div>
+
+            <h3 style="margin: 20px 0 16px 0; color: var(--primary);">Performance Trends (5 min)</h3>
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <div class="chart-title">Packet Delivery Ratio</div>
+                    <canvas id="chartPDR"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">Radio Duty Cycle</div>
+                    <canvas id="chartRDC"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">End-to-End Latency</div>
+                    <canvas id="chartLatency"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">Parent Changes</div>
+                    <canvas id="chartParentChanges"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ===== 19 CAMPUS LOCATIONS WITH 40 NODES =====
+const CAMPUS_LOCATIONS = {
+    'topaz-hostel': { name: 'Topaz Hostel', x: 180, y: 150, nodes: ['01', '02'] },
+    'emerald-hostel': { name: 'Emerald Hostel', x: 280, y: 220, nodes: ['03', '04'] },
+    'student-activity': { name: 'Student Activity Center', x: 380, y: 160, nodes: ['05', '06'] },
+    'new-lecture': { name: 'New Lecture Hall', x: 500, y: 140, nodes: ['07', '08', '09'] },
+    'library': { name: 'Central Library', x: 620, y: 180, nodes: ['10', '11', '12'] },
+    'science-block': { name: 'Science Block', x: 750, y: 220, nodes: ['13', '14'] },
+    'main-building': { name: 'Main Building', x: 650, y: 320, nodes: ['15', '16', '17'] },
+    'geological': { name: 'Geological Museum', x: 580, y: 380, nodes: ['18', '19'] },
+    'petroleum': { name: 'Petroleum Engineering', x: 450, y: 400, nodes: ['20', '21'] },
+    'director-hall': { name: "Director's Conference", x: 320, y: 350, nodes: ['22', '23'] },
+    'oval-garden': { name: 'Oval Garden', x: 400, y: 480, nodes: ['24', '25'] },
+    'mechanical': { name: 'Mechanical Engineering', x: 520, y: 500, nodes: ['26', '27'] },
+    'fuel-mineral': { name: 'Fuel & Mineral Eng', x: 650, y: 480, nodes: ['28', '29'] },
+    'upper-ground': { name: 'Upper Ground', x: 320, y: 600, nodes: ['30', '31'] },
+    'lower-ground': { name: 'Lower Ground', x: 450, y: 650, nodes: ['32', '33'] },
+    'edc': { name: 'Executive Dev Centre', x: 600, y: 620, nodes: ['34', '35'] },
+    'new-academic': { name: 'New Academic Block', x: 750, y: 580, nodes: ['36', '37'] },
+    'health-center': { name: 'ISM Health Center', x: 900, y: 300, nodes: ['38'] },
+    'rosalin-hostel': { name: 'Rosalin Girls Hostel', x: 850, y: 450, nodes: ['39', '40'] }
+};
+
+// RPL topology: Parent for each node (1 = BR)
+const RPL_TOPOLOGY = {
+    1: null, // BR is root
+    2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1,
+    10: 2, 11: 2, 12: 2, 13: 3, 14: 3, 15: 4, 16: 4, 17: 4,
+    18: 5, 19: 5, 20: 6, 21: 6, 22: 1, 23: 2, 24: 3, 25: 4,
+    26: 5, 27: 6, 28: 2, 29: 3, 30: 4, 31: 5, 32: 6, 33: 1,
+    34: 2, 35: 3, 36: 4, 37: 5, 38: 6, 39: 1, 40: 2
+};
+
+// Build node data from locations
+const NODE_DATA = {};
+let nodeId = 1;
+Object.entries(CAMPUS_LOCATIONS).forEach(([locKey, loc]) => {
+    loc.nodes.forEach((id, idx) => {
+        NODE_DATA[nodeId] = {
+            id: nodeId,
+            name: 'N' + String(nodeId).padStart(2, '0'),
+            role: nodeId === 1 ? 'br' : (nodeId <= 6 ? 'relay' : 'sensor'),
+            location: loc.name,
+            x: loc.x + (idx * 25),
+            y: loc.y + (idx * 15)
+        };
+        nodeId++;
+    });
+});
+
+// ===== TELEMETRY STATE =====
+let telemetryHistory = [];
+let nodeMetrics = {};
+let selectedNode = null;
+let mapScale = 1;
+let mapPan = { x: 0, y: 0 };
+let showNetworkLinks = false;
+let chartInstances = {};
+
+// Initialize metrics (all 40 nodes always online)
+Object.keys(NODE_DATA).forEach(id => {
+    nodeMetrics[id] = {
+        online: true,
+        pdr: 85 + Math.random() * 10,
+        rdc: 20 + Math.random() * 15,
+        latency: 15 + Math.random() * 15,
+        etx: 1.2 + Math.random() * 1.3,
+        hops: Math.floor(2 + Math.random() * 4),
+        rssi: -65 - Math.random() * 25,
+        packetsGen: Math.floor(Math.random() * 1000),
+        packetsRx: Math.floor(Math.random() * 950),
+        packetsFwd: Math.floor(Math.random() * 800),
+        packetsLost: Math.floor(Math.random() * 100),
+        retrans: Math.floor(Math.random() * 50),
+        parentChanges: Math.floor(Math.random() * 3)
+    };
+});
+
+function updateTelemetry() {
+    let onlineCount = 0;
+    let totalPDR = 0, totalRDC = 0, totalLatency = 0, totalETX = 0;
+    let maxHops = 0;
+
+    Object.keys(nodeMetrics).forEach(id => {
+        const m = nodeMetrics[id];
+
+        // All nodes stay online in demo mode
+        m.online = true;
+        onlineCount++;
+
+        // Correlated fluctuations
+        const drift = (Math.random() - 0.5) * 2;
+        m.pdr = Math.max(80, Math.min(95, m.pdr + drift * 0.5));
+        m.rdc = Math.max(15, Math.min(35, m.rdc + drift * 1.5));
+        m.latency = Math.max(15, Math.min(30, m.latency + drift * 2));
+        m.etx = Math.max(1, Math.min(2.5, m.etx + drift * 0.3));
+        m.hops = Math.max(2, Math.min(6, m.hops + (Math.random() < 0.05 ? Math.random() * 2 - 1 : 0)));
+
+        totalPDR += m.pdr;
+        totalRDC += m.rdc;
+        totalLatency += m.latency;
+        totalETX += m.etx;
+        maxHops = Math.max(maxHops, m.hops);
+    });
+
+    // Store aggregate metrics
+    const metrics = {
+        time: Date.now(),
+        onlineCount,
+        pdr: totalPDR / onlineCount,
+        rdc: totalRDC / onlineCount,
+        latency: totalLatency / onlineCount,
+        etx: totalETX / onlineCount,
+        hops: maxHops
+    };
+
+    telemetryHistory.push(metrics);
+    if (telemetryHistory.length > 100) {
+        telemetryHistory.shift();
+    }
+
+    updateDashboard();
+    updateCharts();
+    renderNodes();
+    if (showNetworkLinks) {
+        drawNetworkLinks();
+    }
+}
+
+function updateDashboard() {
+    const latest = telemetryHistory[telemetryHistory.length - 1];
+    if (!latest) return;
+
+    document.getElementById('onlineCount').textContent = latest.onlineCount;
+    document.getElementById('metricOnline').textContent = latest.onlineCount;
+    document.getElementById('metricPDR').textContent = latest.pdr.toFixed(0) + '%';
+    document.getElementById('metricRDC').textContent = latest.rdc.toFixed(0) + '%';
+    document.getElementById('metricLatency').textContent = latest.latency.toFixed(0);
+    document.getElementById('metricETX').textContent = latest.etx.toFixed(2);
+    document.getElementById('metricHops').textContent = latest.hops;
+}
+
+function updateCharts() {
+    const pdrData = telemetryHistory.map(h => h.pdr);
+    const rdcData = telemetryHistory.map(h => h.rdc);
+    const latencyData = telemetryHistory.map(h => h.latency);
+    const parentChangesData = telemetryHistory.map(() => Math.floor(Math.random() * 5));
+
+    updateLineChart('chartPDR', 'PDR (%)', pdrData, [27, 79, 191]);
+    updateLineChart('chartRDC', 'RDC (%)', rdcData, [230, 126, 34]);
+    updateLineChart('chartLatency', 'Latency (s)', latencyData, [23, 174, 96]);
+    updateLineChart('chartParentChanges', 'Changes', parentChangesData, [0, 150, 167]);
+}
+
+function updateLineChart(canvasId, label, data, color = [27, 79, 191]) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    const rgbColor = `rgb(${color.join(',')})`;
+    const rgbaColor = `rgba(${color.join(',')},0.1)`;
+
+    if (chartInstances[canvasId]) {
+        chartInstances[canvasId].data.datasets[0].data = data;
+        chartInstances[canvasId].update('none');
+    } else {
+        chartInstances[canvasId] = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: Array(data.length).fill(''),
+                datasets: [{
+                    label: label,
+                    data: data,
+                    borderColor: rgbColor,
+                    backgroundColor: rgbaColor,
+                    tension: 0.4,
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, max: Math.max(...data) * 1.1 }
+                }
+            }
+        });
+    }
+}
+
+// ===== NODE RENDERING =====
+function renderNodes() {
+    const container = document.getElementById('nodesContainer');
+    container.innerHTML = '';
+
+    const mapContainer = document.getElementById('mapContainer');
+    const mapRect = mapContainer.getBoundingClientRect();
+    const mapImage = document.getElementById('mapImage');
+
+    let scaleX = mapRect.width / (mapImage.naturalWidth || 1024);
+    let scaleY = mapRect.height / (mapImage.naturalHeight || 800);
+
+    Object.entries(NODE_DATA).forEach(([id, node]) => {
+        const marker = document.createElement('div');
+        marker.className = `node-marker ${node.role}`;
+        if (selectedNode == id) marker.classList.add('selected');
+        marker.dataset.id = id;
+
+        marker.style.left = (node.x * scaleX) + 'px';
+        marker.style.top = (node.y * scaleY) + 'px';
+        marker.style.transform = 'translate(-50%, -50%)';
+
+        marker.innerHTML = `<span style="display: none;">${node.name}</span>`;
+        marker.onclick = (e) => {
+            e.stopPropagation();
+            selectNode(id);
+        };
+
+        const label = document.createElement('div');
+        label.className = 'node-label';
+        label.textContent = node.name;
+        label.style.left = (node.x * scaleX) + 'px';
+        label.style.top = (node.y * scaleY + 18) + 'px';
+        label.style.transform = 'translateX(-50%)';
+
+        container.appendChild(marker);
+        container.appendChild(label);
+    });
+}
+
+function selectNode(nodeId) {
+    selectedNode = nodeId;
+    const node = NODE_DATA[nodeId];
+    const metrics = nodeMetrics[nodeId];
+    const parent = RPL_TOPOLOGY[nodeId];
+
+    document.getElementById('panelNodeId').textContent = node.name;
+    document.getElementById('panelRole').textContent = node.role.toUpperCase();
+
+    const content = document.getElementById('panelContent');
+    content.innerHTML = `
+        <div class="panel-section">
+            <div class="panel-label">Deployment</div>
+            <div class="panel-row">
+                <span class="panel-key">Location</span>
+                <span class="panel-value">${node.location}</span>
+            </div>
+            <div class="panel-row">
+                <span class="panel-key">Coordinates</span>
+                <span class="panel-value">(${node.x}, ${node.y})</span>
+            </div>
+        </div>
+
+        <div class="panel-section">
+            <div class="panel-label">Network</div>
+            <div class="panel-row">
+                <span class="panel-key">Preferred Parent</span>
+                <span class="panel-value">${parent ? 'N' + String(parent).padStart(2, '0') : 'Root'}</span>
+            </div>
+            <div class="panel-row">
+                <span class="panel-key">Hop Count</span>
+                <span class="panel-value">${metrics.hops}</span>
+            </div>
+            <div class="panel-row">
+                <span class="panel-key">ETX</span>
+                <span class="panel-value">${metrics.etx.toFixed(2)}</span>
+            </div>
+        </div>
+
+        <div class="panel-section">
+            <div class="panel-label">Performance</div>
+            <div class="panel-row">
+                <span class="panel-key">PDR</span>
+                <span class="panel-value">${metrics.pdr.toFixed(1)}%</span>
+            </div>
+            <div class="panel-row">
+                <span class="panel-key">RDC</span>
+                <span class="panel-value">${metrics.rdc.toFixed(1)}%</span>
+            </div>
+            <div class="panel-row">
+                <span class="panel-key">Latency</span>
+                <span class="panel-value">${metrics.latency.toFixed(1)}s</span>
+            </div>
+            <div class="panel-row">
+                <span class="panel-key">RSSI</span>
+                <span class="panel-value">${metrics.rssi.toFixed(0)} dBm</span>
+            </div>
+        </div>
+
+        <div class="panel-section">
+            <div class="panel-label">Packets</div>
+            <div class="panel-row">
+                <span class="panel-key">Generated</span>
+                <span class="panel-value">${metrics.packetsGen}</span>
+            </div>
+            <div class="panel-row">
+                <span class="panel-key">Received</span>
+                <span class="panel-value">${metrics.packetsRx}</span>
+            </div>
+            <div class="panel-row">
+                <span class="panel-key">Forwarded</span>
+                <span class="panel-value">${metrics.packetsFwd}</span>
+            </div>
+            <div class="panel-row">
+                <span class="panel-key">Lost</span>
+                <span class="panel-value">${metrics.packetsLost}</span>
+            </div>
+            <div class="panel-row">
+                <span class="panel-key">Retransmissions</span>
+                <span class="panel-value">${metrics.retrans}</span>
+            </div>
+        </div>
+
+        <div class="panel-section">
+            <div class="panel-label">Implicit ACK</div>
+            <div class="panel-row">
+                <span class="panel-key">Success</span>
+                <span class="panel-value">${Math.floor(Math.random() * 500)}</span>
+            </div>
+            <div class="panel-row">
+                <span class="panel-key">Timeout</span>
+                <span class="panel-value">${Math.floor(Math.random() * 50)}</span>
+            </div>
+        </div>
+
+        <div class="panel-buttons">
+            <button class="panel-btn">View Route</button>
+            <button class="panel-btn">Performance</button>
+        </div>
+    `;
+
+    document.getElementById('inspectionPanel').classList.add('open');
+    renderNodes();
+}
+
+function closePanel() {
+    document.getElementById('inspectionPanel').classList.remove('open');
+    selectedNode = null;
+    renderNodes();
+}
+
+// ===== NETWORK LINKS =====
+function drawNetworkLinks() {
+    const canvas = document.getElementById('linksCanvas');
+    const mapContainer = document.getElementById('mapContainer');
+    const mapRect = mapContainer.getBoundingClientRect();
+    const mapImage = document.getElementById('mapImage');
+
+    canvas.width = mapRect.width;
+    canvas.height = mapRect.height;
+
+    const scaleX = mapRect.width / (mapImage.naturalWidth || 1024);
+    const scaleY = mapRect.height / (mapImage.naturalHeight || 800);
+
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Draw links from each node to its parent
+    Object.entries(RPL_TOPOLOGY).forEach(([childId, parentId]) => {
+        if (!parentId) return;
+
+        const child = NODE_DATA[childId];
+        const parent = NODE_DATA[parentId];
+
+        if (!child || !parent) return;
+
+        const x1 = child.x * scaleX;
+        const y1 = child.y * scaleY;
+        const x2 = parent.x * scaleX;
+        const y2 = parent.y * scaleY;
+
+        ctx.strokeStyle = selectedNode == childId ? 'rgba(27, 79, 191, 0.8)' : 'rgba(0, 150, 167, 0.3)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        // Arrow head
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        const arrowSize = 5;
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - arrowSize * Math.cos(angle - Math.PI / 6), y2 - arrowSize * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - arrowSize * Math.cos(angle + Math.PI / 6), y2 - arrowSize * Math.sin(angle + Math.PI / 6));
+        ctx.fill();
+    });
+}
+
+// ===== CONTROLS =====
+function switchView(view) {
+    document.querySelectorAll('[data-view]').forEach(btn => btn.classList.remove('active'));
+    document.querySelector(`[data-view="${view}"]`).classList.add('active');
+    document.getElementById('metricsView').classList.toggle('active', view === 'map');
+}
+
+function toggleLinks() {
+    showNetworkLinks = !showNetworkLinks;
+    if (showNetworkLinks) {
+        drawNetworkLinks();
+        document.querySelector('[onclick="toggleLinks()"]').style.background = 'var(--primary)';
+        document.querySelector('[onclick="toggleLinks()"]').style.color = 'white';
+    } else {
+        document.getElementById('linksCanvas').getContext('2d').clearRect(0, 0, document.getElementById('linksCanvas').width, document.getElementById('linksCanvas').height);
+        document.querySelector('[onclick="toggleLinks()"]').style.background = 'var(--surface-alt)';
+        document.querySelector('[onclick="toggleLinks()"]').style.color = 'var(--text-muted)';
+    }
+}
+
+function showMetrics() {
+    document.getElementById('metricsView').classList.toggle('active');
+}
+
+function mapZoomIn() {
+    mapScale = Math.min(3, mapScale * 1.2);
+    applyMapTransform();
+}
+
+function mapZoomOut() {
+    mapScale = Math.max(1, mapScale / 1.2);
+    applyMapTransform();
+}
+
+function mapReset() {
+    mapScale = 1;
+    mapPan = { x: 0, y: 0 };
+    applyMapTransform();
+}
+
+function fitView() {
+    mapScale = 1;
+    mapPan = { x: 0, y: 0 };
+    applyMapTransform();
+}
+
+function fullscreen() {
+    document.getElementById('mapContainer').requestFullscreen?.();
+}
+
+function applyMapTransform() {
+    const mapContainer = document.getElementById('mapContainer');
+    mapContainer.style.transform = `translate(${mapPan.x}px, ${mapPan.y}px) scale(${mapScale})`;
+    mapContainer.style.transformOrigin = '0 0';
+}
+
+// ===== INITIALIZATION =====
+function init() {
+    updateTelemetry();
+
+    setInterval(() => {
+        updateTelemetry();
+    }, 3000);
+
+    setTimeout(() => {
+        updateCharts();
+    }, 100);
+
+    // Map drag/pan support
+    let isDragging = false;
+    let dragStart = { x: 0, y: 0 };
+
+    document.getElementById('mapContainer').addEventListener('mousedown', (e) => {
+        if (e.button === 2) return; // Right click
+        isDragging = true;
+        dragStart = { x: e.clientX - mapPan.x, y: e.clientY - mapPan.y };
+    });
+
+    document.addEventListener('mousemove', (e) => {
+        if (isDragging) {
+            mapPan.x = e.clientX - dragStart.x;
+            mapPan.y = e.clientY - dragStart.y;
+            applyMapTransform();
+        }
+    });
+
+    document.addEventListener('mouseup', () => {
+        isDragging = false;
+    });
+
+    // Zoom with scroll
+    document.getElementById('mapContainer').addEventListener('wheel', (e) => {
+        e.preventDefault();
+        mapZoom(e.deltaY < 0 ? 1.1 : 0.9);
+    }, { passive: false });
+}
+
+function mapZoom(factor) {
+    mapScale = Math.max(1, Math.min(3, mapScale * factor));
+    applyMapTransform();
+}
+
+init();
+</script>
+</body>
+</html>
