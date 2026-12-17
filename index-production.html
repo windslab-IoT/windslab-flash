@@ -2214,12 +2214,15 @@
             }
 
             updateMetricsDisplay() {
-                document.getElementById('metricsPDR').textContent = Math.round(this.appState.networkMetrics.pdr || 0);
-                document.getElementById('metricsRDC').textContent = Math.round(this.appState.networkMetrics.rdc || 0);
-                document.getElementById('metricsLatency').textContent = Math.round(this.appState.networkMetrics.latency || 0);
-                document.getElementById('metricsParentChanges').textContent = this.appState.networkMetrics.parentChanges || 0;
-
-                document.getElementById('overviewPDR').textContent = Math.round(this.appState.networkMetrics.pdr || 0);
+                const safeUpdate = (id, value) => {
+                    const el = document.getElementById(id);
+                    if (el) el.textContent = value;
+                };
+                safeUpdate('metricsPDR', Math.round(this.appState.networkMetrics.pdr || 0));
+                safeUpdate('metricsRDC', Math.round(this.appState.networkMetrics.rdc || 0));
+                safeUpdate('metricsLatency', Math.round(this.appState.networkMetrics.latency || 0));
+                safeUpdate('metricsParentChanges', this.appState.networkMetrics.parentChanges || 0);
+                safeUpdate('overviewPDR', Math.round(this.appState.networkMetrics.pdr || 0));
             }
 
             updateNetworkDisplay() {
