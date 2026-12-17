@@ -711,11 +711,9 @@
             <button class="nav-btn active" data-tab="overview">Overview</button>
             <button class="nav-btn" data-tab="topology">Topology</button>
             <button class="nav-btn" data-tab="devices">Firmware</button>
-            <button class="nav-btn" data-tab="firmware">Firmware</button>
             <button class="nav-btn" data-tab="network">Network & Experiment</button>
             <button class="nav-btn" data-tab="logs">Live Logs</button>
             <button class="nav-btn" data-tab="metrics">Metrics</button>
-            <button class="nav-btn" data-tab="testing">Testing</button>
         </div>
     </nav>
 
@@ -1137,15 +1135,6 @@
         </section>
 
         <!-- Testing Tab -->
-        <section id="testing" class="section">
-            <h2>Acceptance Test Suite</h2>
-
-            <div class="step-box">
-                <div class="step-title">Run Tests</div>
-                <button class="btn-primary" onclick="app.runAllTests()">Run All Tests</button>
-                <div id="testResults" style="margin-top: 20px;"></div>
-            </div>
-        </section>
     </main>
 
     <!-- Device Panel -->
@@ -2390,12 +2379,14 @@
                     const macAddr = `C0:FF:EE:00:${String(Math.floor(device.id / 256)).padStart(2, '0')}:${String(device.id % 256).padStart(2, '0')}`;
                     const ipAddr = `fd11:22:33::${device.id}`;
                     const signal = -60 + Math.floor(Math.random() * 15);
+                    const nodeId = device.id === 1 ? 'BR' : `Node ${device.id}`;
+                    const nodeNum = String(device.id).padStart(2, '0');
 
                     row.innerHTML = `
                         <td style="padding: 12px; font-size: 14px;">
                             <span style="color: ${statusColor}; font-weight: 600;">${statusBadge}</span>
                         </td>
-                        <td style="padding: 12px; font-size: 14px; font-family: monospace; font-weight: 600;">${device.nodeId}</td>
+                        <td style="padding: 12px; font-size: 14px; font-family: monospace; font-weight: 700;">${nodeNum} - ${nodeId}</td>
                         <td style="padding: 12px; font-size: 13px; font-family: monospace;">${macAddr}</td>
                         <td style="padding: 12px; font-size: 13px; font-family: monospace;">${ipAddr}</td>
                         <td style="padding: 12px; text-align: center; font-size: 13px;">
