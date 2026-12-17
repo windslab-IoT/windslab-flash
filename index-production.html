@@ -951,38 +951,6 @@
         <section id="network" class="section">
             <h2>Network Formation & Experiment Control</h2>
 
-            <div class="step-box" style="background: linear-gradient(135deg, #E3F2FD 0%, #E8F5E9 100%); border: 2px solid #1B4FBF;">
-                <div class="step-title" style="color: #1B4FBF;">Network Formation & Experiment</div>
-                <p style="font-size: 13px; margin-bottom: 12px;">Form network topology and start data collection experiment</p>
-
-                <!-- Network Formation Controls -->
-                <div style="margin-bottom: 16px;">
-                    <div style="font-size: 12px; font-weight: 600; color: #1B4FBF; margin-bottom: 8px;">Network Formation:</div>
-                    <div class="controls" style="grid-template-columns: auto auto auto;">
-                        <button class="btn-primary" onclick="app.startNetworkFormation()" style="background: linear-gradient(135deg, #1B4FBF 0%, #1340A0 100%); font-weight: 600;">Start Network</button>
-                        <button class="btn-danger" onclick="app.stopNetworkFormation()" style="background: linear-gradient(135deg, #E74C3C 0%, #C0392B 100%);">Stop</button>
-                        <button class="btn-secondary" onclick="app.resetNetwork()">Reset Network</button>
-                    </div>
-                    <div class="progress-bar" id="formationProgress" style="display: none; margin-top: 8px;">
-                        <div class="progress-fill" style="width: 0%; background: linear-gradient(90deg, #1B4FBF 0%, #7B2CBF 100%);"></div>
-                    </div>
-                    <div id="formationStatus" style="font-size: 13px; color: var(--text-muted); margin-top: 8px; padding: 8px; background: #F5F5F5; border-left: 4px solid #1B4FBF; border-radius: 4px;"></div>
-                </div>
-
-                <!-- Experiment Controls -->
-                <div style="border-top: 1px solid rgba(27, 79, 191, 0.2); padding-top: 12px;">
-                    <div style="font-size: 12px; font-weight: 600; color: #17935B; margin-bottom: 8px;">Experiment Control:</div>
-                    <div class="controls" style="grid-template-columns: 1fr 1fr;">
-                        <button class="btn-success" onclick="if(window.app) app.startExperiment()" style="background: linear-gradient(135deg, #17935B 0%, #0D6E42 100%); font-weight: 600;">Start Experiment</button>
-                        <button class="btn-secondary" onclick="if(window.app) app.stopExperiment()" style="background: linear-gradient(135deg, #E67E22 0%, #D35400 100%); color: white; border: none; font-weight: 600;">Stop Experiment</button>
-                    </div>
-                    <div class="progress-bar" id="expProgress" style="display: none; margin-top: 8px;">
-                        <div class="progress-fill" style="width: 0%; background: linear-gradient(90deg, #17935B 0%, #00897B 100%);"></div>
-                    </div>
-                    <div id="expStatus" style="font-size: 13px; color: var(--text-muted); margin-top: 8px; padding: 8px; background: #F1F8F6; border-left: 4px solid #17935B; border-radius: 4px;"></div>
-                </div>
-            </div>
-
             <div class="step-box">
                 <div class="step-title">IIT ISM Campus Map with Network Topology</div>
                 <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Network nodes distributed across campus. Grab & drag to pan, use controls to zoom.</p>
