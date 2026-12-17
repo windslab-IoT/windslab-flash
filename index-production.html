@@ -2739,15 +2739,15 @@
                     };
                 });
 
-                // Level 3: Leaf sensors (14-40) - 27 nodes spread across
+                // Level 3: Leaf sensors (14-40) - 27 nodes spread across full width in 2 rows
                 const leafSensors = Array.from({length: 27}, (_, i) => i + 14);
-                const leafSpacing = svgWidth / 28;
+                const leafSpacing = svgWidth / 15;
                 leafSensors.forEach((id, idx) => {
                     const row = Math.floor(idx / 14);
                     const col = idx % 14;
                     positions[id] = {
-                        x: leafSpacing * (col + 1),
-                        y: startY + levelSpacing * 3 + (row * 50),
+                        x: leafSpacing * (col + 0.5),
+                        y: startY + levelSpacing * 3 + (row * 60),
                         level: 3
                     };
                 });
