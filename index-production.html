@@ -2705,6 +2705,7 @@
                 const levelSpacing = 140;
                 const startY = 40;
                 const svgWidth = 1100;
+                const startX = 150; // Shift topology to the right
 
                 // Build hierarchy for all 40 devices
                 // Level 0: BR (1) - White
@@ -2715,14 +2716,14 @@
                 const positions = {};
 
                 // Level 0: BR
-                positions[1] = { x: svgWidth / 2, y: startY, level: 0 };
+                positions[1] = { x: startX + svgWidth / 2, y: startY, level: 0 };
 
                 // Level 1: 5 Relays spread across
                 const relays = [2, 3, 4, 5, 6];
                 const relaySpacing = svgWidth / 7;
                 relays.forEach((id, idx) => {
                     positions[id] = {
-                        x: relaySpacing * (idx + 1.5),
+                        x: startX + relaySpacing * (idx + 1.5),
                         y: startY + levelSpacing,
                         level: 1
                     };
@@ -2733,7 +2734,7 @@
                 const subSpacing = svgWidth / 9;
                 subRelays.forEach((id, idx) => {
                     positions[id] = {
-                        x: subSpacing * (idx + 1.5),
+                        x: startX + subSpacing * (idx + 1.5),
                         y: startY + levelSpacing * 2,
                         level: 2
                     };
@@ -2746,7 +2747,7 @@
                     const row = Math.floor(idx / 14);
                     const col = idx % 14;
                     positions[id] = {
-                        x: leafSpacing * (col + 0.5),
+                        x: startX + leafSpacing * (col + 0.5),
                         y: startY + levelSpacing * 3 + (row * 60),
                         level: 3
                     };
