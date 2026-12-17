@@ -2701,43 +2701,80 @@
                 console.log('Drawing topology diagram');
                 svg.innerHTML = '';
 
-                const nodeRadius = 35;
-                const levelSpacing = 150;
-                const startY = 50;
+                const nodeRadius = 20;
+                const levelSpacing = 120;
+                const startY = 30;
+                const svgWidth = 1100;
 
-                // Position calculations
-                const positions = {
-                    1: { x: 500, y: startY, level: 0 }, // BR
+                // Build hierarchy for all 40 devices
+                // Level 0: BR (1)
+                // Level 1: Relays (2-6)
+                // Level 2: Sub-relays (7-13)
+                // Level 3: Leaf sensors (14-40)
 
-                    // Level 2 Relays
-                    2: { x: 150, y: startY + levelSpacing, level: 1 },
-                    3: { x: 350, y: startY + levelSpacing, level: 1 },
-                    4: { x: 550, y: startY + levelSpacing, level: 1 },
-                    5: { x: 750, y: startY + levelSpacing, level: 1 },
-                    6: { x: 950, y: startY + levelSpacing, level: 1 },
+                const positions = {};
 
-                    // Level 3 Sub-relays and leaves
-                    7: { x: 100, y: startY + levelSpacing * 2, level: 2 },
-                    8: { x: 200, y: startY + levelSpacing * 2, level: 2 },
-                    14: { x: 300, y: startY + levelSpacing * 2, level: 2 },
-                    15: { x: 400, y: startY + levelSpacing * 2, level: 2 },
-                    21: { x: 500, y: startY + levelSpacing * 2, level: 2 },
-                    22: { x: 600, y: startY + levelSpacing * 2, level: 2 },
-                    28: { x: 700, y: startY + levelSpacing * 2, level: 2 },
-                    29: { x: 800, y: startY + levelSpacing * 2, level: 2 },
-                    35: { x: 900, y: startY + levelSpacing * 2, level: 2 },
-                    36: { x: 1000, y: startY + levelSpacing * 2, level: 2 }
-                };
+                // Level 0: BR
+                positions[1] = { x: svgWidth / 2, y: startY, level: 0 };
+
+                // Level 1: 5 Relays spread across
+                const relays = [2, 3, 4, 5, 6];
+                const relaySpacing = svgWidth / 6;
+                relays.forEach((id, idx) => {
+                    positions[id] = {
+                        x: relaySpacing * (idx + 1),
+                        y: startY + levelSpacing,
+                        level: 1
+                    };
+                });
+
+                // Level 2: Sub-relays (7-13) - 7 nodes distributed under relays
+                const subRelays = [7, 8, 9, 10, 11, 12, 13];
+                subRelays.forEach((id, idx) => {
+                    const parentRelay = relays[idx % 5];
+                    const parentX = positions[parentRelay].x;
+                    const offset = (idx % 2 === 0) ? -40 : 40;
+                    positions[id] = {
+                        x: parentX + offset,
+                        y: startY + levelSpacing * 2,
+                        level: 2
+                    };
+                });
+
+                // Level 3: Leaf sensors (14-40) - 27 nodes
+                const leafSensors = Array.from({length: 27}, (_, i) => i + 14);
+                leafSensors.forEach((id, idx) => {
+                    const subRelayIdx = idx % 7;
+                    const subRelay = subRelays[subRelayIdx];
+                    const subX = positions[subRelay].x;
+                    const colsPerSubRelay = Math.ceil(27 / 7);
+                    const col = Math.floor(idx / 7);
+                    const row = idx % colsPerSubRelay;
+                    const xOffset = (col - 1.5) * 35;
+                    const yOffset = (row - colsPerSubRelay / 2) * 25;
+                    positions[id] = {
+                        x: subX + xOffset,
+                        y: startY + levelSpacing * 3 + yOffset,
+                        level: 3
+                    };
+                });
 
                 // Define all connections
-                const connections = [
-                    { from: 1, to: 2 }, { from: 1, to: 3 }, { from: 1, to: 4 },
-                    { from: 1, to: 5 }, { from: 1, to: 6 },
-                    { from: 2, to: 7 }, { from: 2, to: 8 }, { from: 3, to: 14 },
-                    { from: 3, to: 15 }, { from: 4, to: 21 }, { from: 4, to: 22 },
-                    { from: 5, to: 28 }, { from: 5, to: 29 }, { from: 6, to: 35 },
-                    { from: 6, to: 36 }
-                ];
+                const connections = [];
+                // BR to Relays
+                relays.forEach(relayId => {
+                    connections.push({ from: 1, to: relayId });
+                });
+                // Relays to Sub-relays
+                subRelays.forEach((subId, idx) => {
+                    const parentRelay = relays[idx % 5];
+                    connections.push({ from: parentRelay, to: subId });
+                });
+                // Sub-relays to Leaves
+                leafSensors.forEach((leafId, idx) => {
+                    const parentSubRelay = subRelays[idx % 7];
+                    connections.push({ from: parentSubRelay, to: leafId });
+                });
 
                 // Draw connection lines
                 const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
