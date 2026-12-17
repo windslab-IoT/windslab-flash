@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WiNDS-Lab — 6TiSCH Testbed</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --primary: #1B4FBF;
+  --secondary: #7B2CBF;
+  --accent: #17935B;
+  --success: #4CAF50;
+  --warning: #FF9800;
+  --error: #F44336;
+  --bg: #0a0e1a;
+  --surface: #1a1f2e;
+  --text: #e0e0e0;
+  --border: #2a3a4a;
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  overflow: hidden;
+}
+
+header {
+  background: var(--surface);
+  border-bottom: 2px solid var(--border);
+  padding: 16px 32px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+
+h1 { font-size: 24px; font-weight: bold; }
+.subtitle { font-size: 12px; color: var(--text); opacity: 0.7; }
+
+.controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-left: auto;
+}
+
+button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  background: var(--primary);
+  color: white;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  transition: all 0.2s;
+}
+
+button:hover { background: #2563eb; transform: translateY(-1px); }
+button:active { transform: translateY(0); }
+
+.btn-icon {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--secondary);
+}
+
+#mapview {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  background: linear-gradient(135deg, #1a2332 0%, #0f1419 100%);
+  cursor: grab;
+}
+
+#mapview.drag { cursor: grabbing; }
+
+#pan {
+  position: absolute;
+  transform-origin: 0 0;
+  width: 100%;
+  height: 100%;
+}
+
+#mapimg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.node-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.node-circle {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 0 8px rgba(0,0,0,0.5);
+  transition: all 0.2s;
+}
+
+.node-marker:hover .node-circle { transform: scale(1.3); }
+
+.node-label {
+  font-size: 10px;
+  font-weight: bold;
+  color: white;
+  background: rgba(0,0,0,0.6);
+  padding: 2px 6px;
+  border-radius: 3px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.br .node-circle { background: var(--secondary); width: 15px; height: 15px; }
+.relay .node-circle { background: var(--warning); }
+.sensor .node-circle { background: var(--success); }
+
+.map-controls {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 10;
+}
+
+.zoom-label {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+  background: var(--primary);
+  color: white;
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: bold;
+  pointer-events: none;
+}
+
+.stats {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  display: flex;
+  gap: 16px;
+  background: rgba(0,0,0,0.6);
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.stat { display: flex; gap: 6px; }
+.stat b { color: var(--accent); }
+
+main {
+  display: flex;
+  height: 100vh;
+  flex-direction: column;
+}
+
+main > div {
+  flex: 1;
+  display: flex;
+}
+</style>
+
+<header>
+  <div>
+    <h1>🚀 WiNDS-Lab</h1>
+    <div class="subtitle">6TiSCH Testbed Platform</div>
+  </div>
+  <div class="controls">
+    <div style="font-size:12px; opacity:0.7;">
+      <span id="joined">0</span>/40 devices online
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="mapview">
+    <div id="pan">
+      <img id="mapimg" alt="Campus Map" />
+      <svg id="links" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="nodes"></div>
+    </div>
+
+    <div class="map-controls">
+      <button class="btn-icon" onclick="mapZoom(1.45)" title="Zoom in">+</button>
+      <button class="btn-icon" onclick="mapZoom(1/1.45)" title="Zoom out">−</button>
+      <button class="btn-icon" onclick="mapReset()" title="Fit all">◉</button>
+    </div>
+
+    <div class="zoom-label" id="zoomlabel">100%</div>
+
+    <div class="stats">
+      <div class="stat">Joined: <b id="stat-joined">0</b></div>
+      <div class="stat">Max Hops: <b id="stat-hops">0</b></div>
+      <div class="stat">Avg ETX: <b id="stat-etx">1.0</b></div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ===== GLOBAL STATE =====
+let sc = 2.5;  // scale (zoom)
+let tx = -400; // translate X (pan)
+let ty = -200; // translate Y (pan)
+
+const DRAG_SLOP = 4;
+let pressing = false, dragging = false, pid = null;
+let lx = 0, ly = 0;
+
+const box = document.getElementById('mapview');
+const pan = document.getElementById('pan');
+const img = document.getElementById('mapimg');
+const links = document.getElementById('links');
+const nodes = document.getElementById('nodes');
+const zoomlabel = document.getElementById('zoomlabel');
+
+// ===== NODE DATA =====
+const nodeData = {
+  1: { name: 'BR', role: 'br', x: 800, y: 700 },
+  2: { name: 'Relay 2', role: 'relay', x: 450, y: 300 },
+  3: { name: 'Relay 3', role: 'relay', x: 700, y: 250 },
+  4: { name: 'Relay 4', role: 'relay', x: 1000, y: 300 },
+  5: { name: 'Relay 5', role: 'relay', x: 400, y: 950 },
+  6: { name: 'Relay 6', role: 'relay', x: 1200, y: 1000 },
+  7: { name: 'Sensor 7', role: 'sensor', x: 420, y: 320 },
+  8: { name: 'Sensor 8', role: 'sensor', x: 480, y: 340 },
+  9: { name: 'Sensor 9', role: 'sensor', x: 440, y: 280 },
+  10: { name: 'Sensor 10', role: 'sensor', x: 460, y: 260 },
+  11: { name: 'Sensor 11', role: 'sensor', x: 400, y: 350 },
+  12: { name: 'Sensor 12', role: 'sensor', x: 500, y: 360 },
+  13: { name: 'Sensor 13', role: 'sensor', x: 520, y: 320 },
+  14: { name: 'Sensor 14', role: 'sensor', x: 680, y: 220 },
+  15: { name: 'Sensor 15', role: 'sensor', x: 720, y: 200 },
+  16: { name: 'Sensor 16', role: 'sensor', x: 650, y: 240 },
+  17: { name: 'Sensor 17', role: 'sensor', x: 750, y: 220 },
+  18: { name: 'Sensor 18', role: 'sensor', x: 700, y: 280 },
+  19: { name: 'Sensor 19', role: 'sensor', x: 740, y: 300 },
+  20: { name: 'Sensor 20', role: 'sensor', x: 660, y: 290 },
+  21: { name: 'Sensor 21', role: 'sensor', x: 980, y: 270 },
+  22: { name: 'Sensor 22', role: 'sensor', x: 1020, y: 250 },
+  23: { name: 'Sensor 23', role: 'sensor', x: 950, y: 320 },
+  24: { name: 'Sensor 24', role: 'sensor', x: 1040, y: 320 },
+  25: { name: 'Sensor 25', role: 'sensor', x: 1000, y: 360 },
+  26: { name: 'Sensor 26', role: 'sensor', x: 1050, y: 300 },
+  27: { name: 'Sensor 27', role: 'sensor', x: 970, y: 280 },
+  28: { name: 'Sensor 28', role: 'sensor', x: 380, y: 920 },
+  29: { name: 'Sensor 29', role: 'sensor', x: 420, y: 940 },
+  30: { name: 'Sensor 30', role: 'sensor', x: 400, y: 980 },
+  31: { name: 'Sensor 31', role: 'sensor', x: 440, y: 1000 },
+  32: { name: 'Sensor 32', role: 'sensor', x: 360, y: 980 },
+  33: { name: 'Sensor 33', role: 'sensor', x: 400, y: 1020 },
+  34: { name: 'Sensor 34', role: 'sensor', x: 440, y: 1040 },
+  35: { name: 'Sensor 35', role: 'sensor', x: 1180, y: 970 },
+  36: { name: 'Sensor 36', role: 'sensor', x: 1220, y: 1000 },
+  37: { name: 'Sensor 37', role: 'sensor', x: 1150, y: 1040 },
+  38: { name: 'Sensor 38', role: 'sensor', x: 1240, y: 1040 },
+  39: { name: 'Sensor 39', role: 'sensor', x: 1200, y: 1080 },
+  40: { name: 'Sensor 40', role: 'sensor', x: 1260, y: 1060 }
+};
+
+const parentChildMap = {
+  1: [2, 3, 4, 5, 6],
+  2: [7, 8, 11, 12, 13],
+  3: [14, 15, 18, 19, 20],
+  4: [21, 22, 25, 26, 27],
+  5: [28, 29, 32, 33, 34],
+  6: [35, 36, 39, 40],
+  7: [9],
+  8: [10],
+  14: [16],
+  15: [17],
+  21: [23],
+  22: [24],
+  28: [30],
+  29: [31],
+  35: [37],
+  36: [38]
+};
+
+// ===== MAP FUNCTIONS =====
+function mapZoom(f) {
+  const r = box.getBoundingClientRect();
+  const cx = r.width / 2, cy = r.height / 2;
+  const ns = Math.max(1, Math.min(9, sc * f));
+  tx = cx - (cx - tx) * (ns / sc);
+  ty = cy - (cy - ty) * (ns / sc);
+  sc = ns;
+  applyMapTransform();
+}
+
+function mapReset() {
+  sc = 2.5;
+  tx = -400;
+  ty = -200;
+  applyMapTransform();
+}
+
+function clampMap() {
+  const r = box.getBoundingClientRect();
+  const w = 1600 * sc;
+  const h = 1400 * sc;
+  tx = w >= r.width ? Math.min(0, Math.max(r.width - w, tx)) : (r.width - w) / 2;
+  ty = h >= r.height ? Math.min(0, Math.max(r.height - h, ty)) : (r.height - h) / 2;
+}
+
+function applyMapTransform() {
+  clampMap();
+  pan.style.transform = `translate(${tx}px, ${ty}px) scale(${sc})`;
+  zoomlabel.textContent = Math.round(sc * 100) + '%';
+}
+
+// ===== POINTER EVENTS =====
+box.addEventListener('pointerdown', (e) => {
+  pressing = true;
+  dragging = false;
+  pid = e.pointerId;
+  lx = e.clientX;
+  ly = e.clientY;
+});
+
+box.addEventListener('pointermove', (e) => {
+  if (!pressing) return;
+
+  if (!dragging) {
+    if (Math.abs(e.clientX - lx) + Math.abs(e.clientY - ly) < DRAG_SLOP) return;
+    dragging = true;
+    box.classList.add('drag');
+    try { box.setPointerCapture(pid); } catch (_) {}
+  }
+
+  tx += e.clientX - lx;
+  ty += e.clientY - ly;
+  lx = e.clientX;
+  ly = e.clientY;
+  applyMapTransform();
+});
+
+function endDrag(e) {
+  if (dragging) {
+    try { box.releasePointerCapture(pid); } catch (_) {}
+  }
+  pressing = false;
+  dragging = false;
+  pid = null;
+  box.classList.remove('drag');
+}
+
+box.addEventListener('pointerup', endDrag);
+box.addEventListener('pointercancel', endDrag);
+
+box.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  mapZoom(e.deltaY < 0 ? 1.14 : 1 / 1.14);
+}, { passive: false });
+
+// ===== RENDERING =====
+function drawLinks() {
+  links.innerHTML = '';
+
+  Object.entries(parentChildMap).forEach(([parentId, childIds]) => {
+    const parent = nodeData[parentId];
+    if (!parent) return;
+
+    childIds.forEach(childId => {
+      const child = nodeData[childId];
+      if (!child) return;
+
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', parent.x);
+      line.setAttribute('y1', parent.y);
+      line.setAttribute('x2', child.x);
+      line.setAttribute('y2', child.y);
+      line.setAttribute('stroke', parentId === '1' ? '#FF9800' : '#4CAF50');
+      line.setAttribute('stroke-width', parentId === '1' ? '2.5' : '1.5');
+      line.setAttribute('opacity', '0.6');
+      links.appendChild(line);
+    });
+  });
+}
+
+function drawNodes() {
+  nodes.innerHTML = '';
+
+  Object.entries(nodeData).forEach(([id, node]) => {
+    const marker = document.createElement('div');
+    marker.className = `node-marker ${node.role}`;
+    marker.style.left = node.x + 'px';
+    marker.style.top = node.y + 'px';
+    marker.dataset.id = id;
+
+    marker.innerHTML = `
+      <div class="node-circle"></div>
+      <div class="node-label">${node.name}</div>
+    `;
+
+    marker.addEventListener('click', () => {
+      console.log('Clicked:', node.name);
+    });
+
+    nodes.appendChild(marker);
+  });
+}
+
+// ===== INITIALIZATION =====
+function init() {
+  img.src = 'map-dark.svg';
+  img.onload = () => {
+    drawLinks();
+    drawNodes();
+    applyMapTransform();
+  };
+
+  // Update stats
+  document.getElementById('stat-joined').textContent = '40';
+  document.getElementById('stat-hops').textContent = '3';
+  document.getElementById('stat-etx').textContent = '1.0';
+  document.getElementById('joined').textContent = '40';
+}
+
+init();
+</script>
