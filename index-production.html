@@ -1,2668 +1,454 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WiNDS-Lab - 6TiSCH Testbed Platform</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
-    <script src="js/topology-renderer.js"></script>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-
-        :root {
-            --primary: #1B4FBF;
-            --secondary: #7B2CBF;
-            --accent: #17935B;
-            --warning: #E67E22;
-            --danger: #E74C3C;
-            --bg: linear-gradient(135deg, #F5F7FA 0%, #E8F4F8 100%);
-            --surface: #FFFFFF;
-            --text: #2C3E50;
-            --text-muted: #7F8C8D;
-            --border: #E0E6ED;
-            --success: #17935B;
-            --info: #0097A7;
-            --purple: #7B2CBF;
-            --teal: #00897B;
-            --orange: #FF6F00;
-        }
-
-        html, body {
-            height: 100%;
-            background: linear-gradient(135deg, #F5F7FA 0%, #E8F4F8 100%);
-            color: var(--text);
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        }
-
-        header {
-            background: var(--surface);
-            border-bottom: 2px solid var(--border);
-            position: sticky;
-            top: 0;
-            z-index: 1000;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-        }
-
-        .header-top {
-            max-width: 1600px;
-            margin: 0 auto;
-            padding: 16px 32px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 20px;
-        }
-
-        @media (max-width: 768px) {
-            .header-top { padding: 12px 16px; }
-            nav { top: auto; position: relative; }
-            main { padding: 16px; }
-        }
-
-        .logo-section {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-        }
-
-        .logo-img {
-            height: 48px;
-            width: auto;
-        }
-
-        .logo-text h1 {
-            font-size: 20px;
-            font-weight: 600;
-            color: var(--text);
-            margin: 0;
-        }
-
-        .logo-text p {
-            font-size: 11px;
-            color: var(--text-muted);
-            margin: 2px 0 0 0;
-        }
-
-        .status-bar {
-            display: flex;
-            gap: 24px;
-            font-size: 13px;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-
-        .status-item {
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-        }
-
-        .status-label {
-            color: var(--text-muted);
-            font-size: 11px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .status-value {
-            font-weight: 600;
-            color: var(--text);
-        }
-
-        nav {
-            background: var(--surface);
-            border-bottom: 1px solid var(--border);
-            position: sticky;
-            top: 80px;
-            z-index: 999;
-            overflow-x: auto;
-        }
-
-        .nav-tabs {
-            max-width: 1600px;
-            margin: 0 auto;
-            display: flex;
-            padding: 0 32px;
-        }
-
-        nav button {
-            background: none;
-            border: none;
-            padding: 16px 20px;
-            color: var(--text-muted);
-            font-size: 14px;
-            font-weight: 500;
-            cursor: pointer;
-            border-bottom: 3px solid transparent;
-            transition: all 0.2s;
-            white-space: nowrap;
-        }
-
-        nav button:hover { color: var(--primary); }
-        nav button.active { color: var(--primary); border-bottom-color: var(--primary); }
-
-        main {
-            max-width: 1600px;
-            margin: 0 auto;
-            padding: 32px;
-            min-height: calc(100vh - 160px);
-        }
-
-        .section { display: none; }
-        .section.active { display: block; }
-
-        h2 {
-            font-size: 24px;
-            font-weight: 600;
-            margin-bottom: 24px;
-            color: var(--text);
-            padding-bottom: 12px;
-            border-bottom: 3px solid var(--primary);
-            background: linear-gradient(90deg, #1B4FBF 0%, #7B2CBF 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            border-bottom: 3px solid #1B4FBF;
-        }
-
-        h3 {
-            font-size: 16px;
-            font-weight: 600;
-            margin: 20px 0 12px 0;
-            color: var(--text);
-            padding-left: 12px;
-            border-left: 4px solid var(--primary);
-        }
-
-        .step-box {
-            background: linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 100%);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 20px;
-            margin-bottom: 20px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-            transition: all 0.3s;
-        }
-
-        .step-box:hover {
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-        }
-
-        .step-title {
-            font-size: 14px;
-            font-weight: 700;
-            color: white;
-            margin: -20px -20px 16px -20px;
-            padding: 12px 20px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            background: linear-gradient(135deg, #1B4FBF 0%, #7B2CBF 100%);
-            border-radius: 8px 8px 0 0;
-        }
-
-        .controls {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 12px;
-            margin-bottom: 16px;
-        }
-
-        label {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            font-size: 13px;
-            font-weight: 500;
-            color: var(--text);
-        }
-
-        input, select, textarea {
-            padding: 8px 12px;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            font-size: 13px;
-            font-family: inherit;
-        }
-
-        button {
-            padding: 10px 20px;
-            border: none;
-            border-radius: 6px;
-            font-size: 14px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .btn-primary {
-            background: var(--primary);
-            color: white;
-        }
-
-        .btn-primary:hover {
-            background: #1340A0;
-            box-shadow: 0 4px 12px rgba(27, 79, 191, 0.2);
-        }
-
-        .btn-secondary {
-            background: var(--surface);
-            color: var(--primary);
-            border: 1px solid var(--primary);
-        }
-
-        .btn-secondary:hover {
-            background: #F0F4FF;
-        }
-
-        .btn-success {
-            background: var(--success);
-            color: white;
-        }
-
-        .btn-success:hover {
-            background: #126B44;
-        }
-
-        .btn-danger {
-            background: var(--danger);
-            color: white;
-        }
-
-        .btn-danger:hover {
-            background: #C0392B;
-        }
-
-        .btn-small {
-            padding: 6px 12px;
-            font-size: 12px;
-        }
-
-        .table-wrapper {
-            overflow-x: auto;
-            margin-bottom: 20px;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 13px;
-        }
-
-        th {
-            background: #F8FAFC;
-            padding: 12px;
-            text-align: left;
-            font-weight: 600;
-            border-bottom: 2px solid var(--border);
-            color: var(--text);
-        }
-
-        td {
-            padding: 10px 12px;
-            border-bottom: 1px solid var(--border);
-        }
-
-        tr:hover {
-            background: linear-gradient(90deg, #E3F2FD 0%, #F3E5F5 100%);
-            transition: all 0.2s;
-        }
-
-        tbody tr:nth-child(odd) {
-            background: #FAFBFC;
-        }
-
-        tbody tr:nth-child(even) {
-            background: #F5F9FF;
-        }
-
-        .badge {
-            display: inline-block;
-            padding: 4px 10px;
-            border-radius: 4px;
-            font-size: 11px;
-            font-weight: 600;
-        }
-
-        .badge-success { background: #D4EDDA; color: #155724; }
-        .badge-warning { background: #FFF3CD; color: #856404; }
-        .badge-danger { background: #F8D7DA; color: #721C24; }
-        .badge-info { background: #D1ECF1; color: #0C5460; }
-
-        .device-panel {
-            position: fixed;
-            right: 0;
-            top: 160px;
-            width: 320px;
-            max-height: calc(100vh - 160px);
-            background: var(--surface);
-            border-left: 1px solid var(--border);
-            padding: 20px;
-            overflow-y: auto;
-            box-shadow: -4px 0 12px rgba(0,0,0,0.1);
-            z-index: 500;
-            display: none;
-        }
-
-        .device-panel.show { display: block; }
-
-        .device-panel-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 16px;
-            padding-bottom: 12px;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .device-panel-close {
-            background: none;
-            border: none;
-            font-size: 18px;
-            cursor: pointer;
-            color: var(--text-muted);
-        }
-
-        .device-info-row {
-            display: flex;
-            justify-content: space-between;
-            padding: 8px 0;
-            font-size: 13px;
-            border-bottom: 1px solid #F0F0F0;
-        }
-
-        .device-info-label {
-            color: var(--text-muted);
-            font-weight: 500;
-        }
-
-        .device-info-value {
-            font-weight: 600;
-            color: var(--text);
-        }
-
-        .device-actions {
-            margin-top: 20px;
-            padding-top: 12px;
-            border-top: 1px solid var(--border);
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .map-container {
-            position: relative;
-            width: 100%;
-            height: 600px;
-            background: #FAFBFC;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            overflow: hidden;
-            margin-bottom: 16px;
-        }
-
-        canvas {
-            display: block;
-            width: 100%;
-            height: 100%;
-        }
-
-        .map-controls {
-            position: absolute;
-            top: 12px;
-            left: 12px;
-            display: flex;
-            gap: 8px;
-            z-index: 100;
-        }
-
-        .map-control-btn {
-            background: white;
-            border: 1px solid var(--border);
-            border-radius: 4px;
-            width: 36px;
-            height: 36px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            font-size: 14px;
-            transition: all 0.2s;
-        }
-
-        .map-control-btn:hover {
-            background: #F0F4FF;
-            border-color: var(--primary);
-            color: var(--primary);
-        }
-
-        .metrics-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 16px;
-            margin-bottom: 24px;
-        }
-
-        .metric-card {
-            background: linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 100%);
-            border: 2px solid transparent;
-            border-radius: 12px;
-            padding: 20px;
-            text-align: center;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-            transition: all 0.3s;
-        }
-
-        .metric-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(0,0,0,0.12);
-        }
-
-        .metric-card:nth-child(1) { border-top-color: #1B4FBF; }
-        .metric-card:nth-child(2) { border-top-color: #7B2CBF; }
-        .metric-card:nth-child(3) { border-top-color: #FF6F00; }
-        .metric-card:nth-child(4) { border-top-color: #00897B; }
-
-        .metric-label {
-            font-size: 12px;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 8px;
-            font-weight: 600;
-        }
-
-        .metric-value {
-            font-size: 32px;
-            font-weight: 700;
-            margin-bottom: 4px;
-        }
-
-        .metric-card:nth-child(1) .metric-value { color: #1B4FBF; }
-        .metric-card:nth-child(2) .metric-value { color: #7B2CBF; }
-        .metric-card:nth-child(3) .metric-value { color: #FF6F00; }
-        .metric-card:nth-child(4) .metric-value { color: #00897B; }
-
-        .metric-unit {
-            font-size: 12px;
-            color: var(--text-muted);
-        }
-
-        .chart-container {
-            position: relative;
-            height: 300px;
-            margin-bottom: 24px;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 16px;
-        }
-
-        .logs-console {
-            background: #1E1E1E;
-            color: #D4D4D4;
-            font-family: 'Courier New', monospace;
-            font-size: 12px;
-            padding: 16px;
-            border-radius: 8px;
-            height: 400px;
-            overflow-y: auto;
-            margin-bottom: 16px;
-        }
-
-        .log-line { margin: 2px 0; line-height: 1.4; }
-        .log-error { color: #F48771; }
-        .log-warning { color: #F5D547; }
-        .log-success { color: #89D185; }
-        .log-info { color: #89CFF0; }
-
-        .progress-bar {
-            width: 100%;
-            height: 8px;
-            background: var(--border);
-            border-radius: 4px;
-            overflow: hidden;
-            margin: 8px 0;
-        }
-
-        .progress-fill {
-            height: 100%;
-            background: var(--primary);
-            transition: width 0.3s;
-        }
-
-        .device-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
-            gap: 12px;
-            margin-bottom: 16px;
-        }
-
-        .device-toggle {
-            padding: 12px;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            background: var(--surface);
-            cursor: pointer;
-            text-align: center;
-            font-size: 12px;
-            font-weight: 500;
-            transition: all 0.2s;
-        }
-
-        .device-toggle:hover { border-color: var(--primary); }
-        .device-toggle.selected { background: var(--primary); color: white; }
-
-        .modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.5);
-            z-index: 2000;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .modal.show { display: flex; }
-
-        .modal-content {
-            background: var(--surface);
-            border-radius: 8px;
-            padding: 32px;
-            max-width: 600px;
-            width: 90%;
-            max-height: 80vh;
-            overflow-y: auto;
-        }
-
-        .modal-header { margin-bottom: 20px; }
-        .modal-close { float: right; cursor: pointer; font-size: 20px; }
-
-        .export-options {
-            display: grid;
-            gap: 12px;
-            margin-bottom: 20px;
-        }
-
-        .export-option {
-            padding: 12px;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .export-option:hover { border-color: var(--primary); background: #F0F4FF; }
-
-        .test-results {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 16px;
-            margin-bottom: 16px;
-        }
-
-        .test-pass { border-left: 4px solid var(--success); }
-        .test-fail { border-left: 4px solid var(--danger); }
-
-        .test-name { font-weight: 600; margin-bottom: 4px; }
-        .test-detail { font-size: 12px; color: var(--text-muted); }
-    </style>
-</head>
-<body>
-    <header>
-        <div class="header-top">
-            <div class="logo-section">
-                <img src="logo.png" alt="WiNDS-Lab Logo" class="logo-img" onerror="this.style.display='none'">
-                <div class="logo-text">
-                    <h1>WiNDS-Lab — 6TiSCH</h1>
-                    <p>Wireless Sensor Network Testbed</p>
-                </div>
-            </div>
-            <div class="status-bar">
-                <div class="status-item">
-                    <span class="status-label">Network</span>
-                    <span class="status-value" id="statusNetwork">Offline</span>
-                </div>
-                <div class="status-item">
-                    <span class="status-label">Devices</span>
-                    <span class="status-value" id="statusDevices">0/40</span>
-                </div>
-                <div class="status-item">
-                    <span class="status-label">Experiment</span>
-                    <span class="status-value" id="statusExperiment">Idle</span>
-                </div>
-            </div>
-        </div>
-    </header>
-
-    <nav>
-        <div class="nav-tabs">
-            <button class="nav-btn active" data-tab="overview">Overview</button>
-            <button class="nav-btn" data-tab="topology">Topology</button>
-            <button class="nav-btn" data-tab="devices">Device Management</button>
-            <button class="nav-btn" data-tab="firmware">Firmware</button>
-            <button class="nav-btn" data-tab="network">Network & Experiment</button>
-            <button class="nav-btn" data-tab="logs">Live Logs</button>
-            <button class="nav-btn" data-tab="metrics">Metrics</button>
-            <button class="nav-btn" data-tab="testing">Testing</button>
-        </div>
-    </nav>
-
-    <main>
-        <!-- Topology Tab -->
-        <section id="topology" class="section">
-            <h2>Network Topology Diagram</h2>
-
-            <div class="step-box">
-                <div class="step-title">Hierarchical RPL Network Structure</div>
-                <p style="font-size: 13px; margin-bottom: 16px;">BR (Border Router) → Level 2 Relays → Level 3 Sub-Relays & Sensors</p>
-
-                <div style="background: #1a1a2e; border-radius: 12px; padding: 20px; overflow-x: auto; min-height: 600px;">
-                    <svg id="topologySvg" width="100%" height="600" style="min-width: 1000px;">
-                        <!-- This will be populated by JavaScript -->
-                    </svg>
-                </div>
-
-                <div style="margin-top: 16px; padding: 12px; background: #F0F4F8; border-left: 4px solid #1B4FBF; border-radius: 4px;">
-                    <p style="font-size: 12px; margin: 0; line-height: 1.6;">
-                        <span style="color: #7B2CBF; font-weight: 600;">● BR</span> - Border Router (Node ID)<br>
-                        <span style="color: #FF9800; font-weight: 600;">● Relay</span> - Intermediate Relay Node<br>
-                        <span style="color: #17935B; font-weight: 600;">● Sensor</span> - Leaf Sensor Node<br>
-                        <strong>ETX Values:</strong> Link quality metric (Expected Transmission Count)
-                    </p>
-                </div>
-            </div>
-        </section>
-
-        <!-- Overview Tab -->
-        <section id="overview" class="section active">
-            <h2>Platform Overview</h2>
-            <div class="metrics-grid">
-                <div class="metric-card">
-                    <div class="metric-label">Joined Nodes</div>
-                    <div class="metric-value" id="overviewJoined">0</div>
-                    <div class="metric-unit">/ 40 devices</div>
-                </div>
-                <div class="metric-card">
-                    <div class="metric-label">Network Hops</div>
-                    <div class="metric-value" id="overviewHops">0</div>
-                    <div class="metric-unit">max depth</div>
-                </div>
-                <div class="metric-card">
-                    <div class="metric-label">Link Quality</div>
-                    <div class="metric-value" id="overviewETX">1.0</div>
-                    <div class="metric-unit">avg ETX</div>
-                </div>
-                <div class="metric-card">
-                    <div class="metric-label">Packet Delivery</div>
-                    <div class="metric-value" id="overviewPDR">0</div>
-                    <div class="metric-unit">percent</div>
-                </div>
-            </div>
-
-            <div class="step-box">
-                <div class="step-title">Quick Start</div>
-                <p style="margin-bottom: 16px; font-size: 14px;">
-                    1. Select firmware and flash the Border Router (BR)<br>
-                    2. Select sensor nodes to deploy<br>
-                    3. Start network formation to establish RPL DAG<br>
-                    4. Begin experiment to measure performance
-                </p>
-                <button class="btn-primary" onclick="app.showTab('devices')">Begin Setup</button>
-            </div>
-        </section>
-
-        <!-- Device Management Tab -->
-        <section id="devices" class="section">
-            <h2>Device Management</h2>
-
-            <div class="step-box">
-                <div class="step-title">Step 1: Upload Firmware to Library</div>
-                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">Add firmware images to the library (or use pre-loaded defaults)</p>
-                <div class="controls">
-                    <label>
-                        Upload Firmware File:
-                        <input type="file" id="firmwareUpload" accept=".bin,.elf" onchange="app.uploadFirmware(event)">
-                    </label>
-                    <label>
-                        Firmware Role:
-                        <select id="firmwareRole">
-                            <option value="generic">Generic</option>
-                            <option value="collector">Collector</option>
-                            <option value="relay">Relay</option>
-                        </select>
-                    </label>
-                </div>
-                <button class="btn-secondary" onclick="document.getElementById('firmwareUpload').click()" style="margin-top: 12px;">Choose File</button>
-            </div>
-
-            <div class="step-box">
-                <div class="step-title">Firmware Library</div>
-                <div class="table-wrapper">
-                    <table id="firmwareTable">
-                        <thead>
-                            <tr>
-                                <th>Name</th>
-                                <th>Role</th>
-                                <th>Size (KB)</th>
-                                <th>SHA-256</th>
-                                <th>Added</th>
-                                <th>Action</th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
-                </div>
-                <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px;">Default: contiki-br.elf (BR) and contiki-node.elf (Nodes) pre-loaded</p>
-            </div>
-
-            <hr style="margin: 32px 0; border: none; border-top: 1px solid var(--border);">
-
-            <div class="step-box">
-                <div class="step-title">Step 2: Flash Border Router (BR)</div>
-                <div class="controls" style="grid-template-columns: 1fr 1fr;">
-                    <label>
-                        Select BR Node:
-                        <select id="brSelect" onchange="app.changeBR(this.value)">
-                            <option value="1">Node 1 (BR)</option>
-                        </select>
-                    </label>
-                    <label>
-                        Select BR Firmware:
-                        <select id="brFirmwareSelect" onchange="app.updateBRFirmwarePreview()">
-                            <option value="">-- No firmware selected --</option>
-                        </select>
-                    </label>
-                </div>
-                <div id="brFirmwarePreview" style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px; padding: 8px; background: #F8FAFC; border-radius: 4px;"></div>
-                <button class="btn-success" onclick="app.flashBR()" style="width: 100%; margin-bottom: 12px;">Flash BR with Selected Firmware</button>
-                <div class="progress-bar" id="brFlashProgress" style="display: none;">
-                    <div class="progress-fill" style="width: 0%;"></div>
-                </div>
-                <div id="brFlashStatus" style="font-size: 12px; color: var(--text-muted); margin-top: 8px;"></div>
-            </div>
-
-            <hr style="margin: 32px 0; border: none; border-top: 1px solid var(--border);">
-
-            <div class="step-box">
-                <div class="step-title">Step 3: Flash Sensor Nodes</div>
-                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">Select which nodes to flash, then choose firmware</p>
-                <div style="margin-bottom: 12px;">
-                    <button class="btn-secondary btn-small" onclick="app.selectAllNodes()">Select All (2-40)</button>
-                    <button class="btn-secondary btn-small" onclick="app.deselectAllNodes()">Deselect All</button>
-                    <span id="selectedCount" style="margin-left: 12px; font-size: 12px; color: var(--text-muted);"></span>
-                </div>
-                <div class="device-grid" id="deviceGrid"></div>
-            </div>
-
-            <div class="step-box">
-                <div class="step-title">Step 4: Choose Node Firmware & Flash</div>
-                <div class="controls" style="grid-template-columns: 1fr 1fr;">
-                    <label>
-                        Select Node Firmware:
-                        <select id="nodeFirmwareSelect" onchange="app.updateNodeFirmwarePreview()">
-                            <option value="">-- No firmware selected --</option>
-                        </select>
-                    </label>
-                    <label>
-                        &nbsp;
-                        <button class="btn-success" onclick="app.flashSelectedNodes()" style="width: 100%; margin-top: 6px;">Flash Selected Nodes</button>
-                    </label>
-                </div>
-                <div id="nodeFirmwarePreview" style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px; padding: 8px; background: #F8FAFC; border-radius: 4px;"></div>
-                <div class="progress-bar" id="bulkFlashProgress" style="display: none;">
-                    <div class="progress-fill" style="width: 0%;"></div>
-                </div>
-                <div id="bulkFlashStatus" style="font-size: 12px; color: var(--text-muted); margin-top: 8px;"></div>
-            </div>
-
-            <hr style="margin: 32px 0; border: none; border-top: 1px solid var(--border);">
-
-            <div class="step-box">
-                <div class="step-title">Device Status Overview</div>
-                <div class="table-wrapper">
-                    <table id="deviceTable">
-                        <thead>
-                            <tr>
-                                <th>Device #</th>
-                                <th>Node ID</th>
-                                <th>Role</th>
-                                <th>Hardware</th>
-                                <th>Flash Status</th>
-                                <th>Network Status</th>
-                                <th>ETX</th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-
-        <!-- Firmware Tab -->
-        <section id="firmware" class="section">
-            <h2>Firmware Management</h2>
-
-            <div class="step-box">
-                <div class="step-title">Firmware Repository</div>
-                <p style="margin-bottom: 16px; font-size: 14px;">
-                    Firmware images are managed in the Device Management tab with a guided workflow.
-                </p>
-
-                <h3>Quick Workflow</h3>
-                <ol style="margin-left: 20px; font-size: 14px; line-height: 1.8;">
-                    <li><strong>Device Management</strong> tab → Step 1: Upload or select pre-loaded firmware</li>
-                    <li>Step 2: Select BR node → Choose BR firmware → Flash</li>
-                    <li>Step 3: Select nodes (2-40) → Choose node firmware → Flash</li>
-                    <li>Monitor flashing progress and check Device Status table</li>
-                </ol>
-
-                <h3 style="margin-top: 32px;">Current Firmware Library</h3>
-                <div class="table-wrapper">
-                    <table id="fwLibraryTable">
-                        <thead>
-                            <tr>
-                                <th>Name</th>
-                                <th>Role</th>
-                                <th>Size</th>
-                                <th>SHA-256</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
-                </div>
-
-                <h3 style="margin-top: 32px;">Recommended Defaults</h3>
-                <div style="background: #E8F5E9; border-left: 4px solid #17935B; padding: 16px; border-radius: 4px; font-size: 13px;">
-                    <strong>BR:</strong> contiki-br.elf (128 KB)<br>
-                    <strong>Nodes:</strong> contiki-node.elf (112 KB)<br>
-                    Both pre-loaded and ready to use.
-                </div>
-            </div>
-        </section>
-
-        <!-- Network & Experiment Tab (Combined) -->
-        <section id="network" class="section">
-            <h2>Network Formation & Experiment Control</h2>
-
-            <div class="step-box" style="background: linear-gradient(135deg, #FFF3E0 0%, #FFE0B2 100%); border: 2px solid #FF6F00;">
-                <div class="step-title" style="color: #FF6F00;">Step 1: Experiment Configuration</div>
-                <p style="font-size: 13px; margin-bottom: 12px;">Configure experiment parameters before starting network formation</p>
-
-                <div class="controls">
-                    <label style="border-left: 4px solid #FF6F00; padding-left: 12px;">
-                        Experiment Duration (hours):
-                        <input type="number" id="expDuration" value="1" min="0.1" max="10" step="0.1">
-                    </label>
-                    <label style="border-left: 4px solid #FF6F00; padding-left: 12px;">
-                        Packet Rate (packets/min):
-                        <input type="number" id="expRate" value="60" min="1" max="1000">
-                    </label>
-                    <label style="border-left: 4px solid #FF6F00; padding-left: 12px;">
-                        Packet Payload (bytes):
-                        <input type="number" id="expPayload" value="64" min="1" max="1024">
-                    </label>
-                    <label style="border-left: 4px solid #FF6F00; padding-left: 12px;">
-                        Failover Scenario:
-                        <select id="expFailover">
-                            <option value="none">None</option>
-                            <option value="single">Disable Single Node</option>
-                            <option value="link">Degrade Link Quality</option>
-                        </select>
-                    </label>
-                </div>
-            </div>
-
-            <div class="step-box" style="background: linear-gradient(135deg, #E3F2FD 0%, #E8F5E9 100%); border: 2px solid #1B4FBF;">
-                <div class="step-title" style="color: #1B4FBF;">Step 2: Network Formation & Experiment</div>
-                <p style="font-size: 13px; margin-bottom: 12px;">Form network topology and start data collection experiment</p>
-
-                <!-- Network Formation Controls -->
-                <div style="margin-bottom: 16px;">
-                    <div style="font-size: 12px; font-weight: 600; color: #1B4FBF; margin-bottom: 8px;">Network Formation:</div>
-                    <div class="controls" style="grid-template-columns: auto auto auto;">
-                        <button class="btn-primary" onclick="app.startNetworkFormation()" style="background: linear-gradient(135deg, #1B4FBF 0%, #1340A0 100%); font-weight: 600;">Start Network</button>
-                        <button class="btn-danger" onclick="app.stopNetworkFormation()" style="background: linear-gradient(135deg, #E74C3C 0%, #C0392B 100%);">Stop</button>
-                        <button class="btn-secondary" onclick="app.resetNetwork()">Reset Network</button>
-                    </div>
-                    <div class="progress-bar" id="formationProgress" style="display: none; margin-top: 8px;">
-                        <div class="progress-fill" style="width: 0%; background: linear-gradient(90deg, #1B4FBF 0%, #7B2CBF 100%);"></div>
-                    </div>
-                    <div id="formationStatus" style="font-size: 13px; color: var(--text-muted); margin-top: 8px; padding: 8px; background: #F5F5F5; border-left: 4px solid #1B4FBF; border-radius: 4px;"></div>
-                </div>
-
-                <!-- Experiment Controls -->
-                <div style="border-top: 1px solid rgba(27, 79, 191, 0.2); padding-top: 12px;">
-                    <div style="font-size: 12px; font-weight: 600; color: #17935B; margin-bottom: 8px;">Experiment Control:</div>
-                    <div class="controls" style="grid-template-columns: 1fr 1fr;">
-                        <button class="btn-success" onclick="if(window.app) app.startExperiment()" style="background: linear-gradient(135deg, #17935B 0%, #0D6E42 100%); font-weight: 600;">Start Experiment</button>
-                        <button class="btn-secondary" onclick="if(window.app) app.stopExperiment()" style="background: linear-gradient(135deg, #E67E22 0%, #D35400 100%); color: white; border: none; font-weight: 600;">Stop Experiment</button>
-                    </div>
-                    <div class="progress-bar" id="expProgress" style="display: none; margin-top: 8px;">
-                        <div class="progress-fill" style="width: 0%; background: linear-gradient(90deg, #17935B 0%, #00897B 100%);"></div>
-                    </div>
-                    <div id="expStatus" style="font-size: 13px; color: var(--text-muted); margin-top: 8px; padding: 8px; background: #F1F8F6; border-left: 4px solid #17935B; border-radius: 4px;"></div>
-                </div>
-            </div>
-
-            <div class="step-box">
-                <div class="step-title">Network Topology Metrics</div>
-                <div class="metrics-grid">
-                    <div class="metric-card">
-                        <div class="metric-label">Joined Nodes</div>
-                        <div class="metric-value" id="topoJoined">0</div>
-                    </div>
-                    <div class="metric-card">
-                        <div class="metric-label">Max Hops</div>
-                        <div class="metric-value" id="topoHops">0</div>
-                    </div>
-                    <div class="metric-card">
-                        <div class="metric-label">Avg Hops</div>
-                        <div class="metric-value" id="topoAvgHops">0.0</div>
-                    </div>
-                    <div class="metric-card">
-                        <div class="metric-label">BR Children</div>
-                        <div class="metric-value" id="topoBrChildren">0</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="step-box">
-                <div class="step-title">IIT ISM Campus Map with Network Topology</div>
-                <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Network nodes distributed across campus. Use controls to zoom and explore.</p>
-                <div class="map-container" style="box-shadow: 0 8px 24px rgba(0,0,0,0.12); border-radius: 12px; overflow: hidden; user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;">
-                    <div class="map-controls" style="background: rgba(255,255,255,0.95); border-radius: 0 0 0 0;">
-                        <button class="map-control-btn" id="zoomInBtn" title="Zoom In" style="background: #1B4FBF; color: white; border: none; cursor: pointer; padding: 8px 12px; font-weight: bold; border-radius: 4px;">+</button>
-                        <button class="map-control-btn" id="zoomOutBtn" title="Zoom Out" style="background: #7B2CBF; color: white; border: none; cursor: pointer; padding: 8px 12px; font-weight: bold; border-radius: 4px;">−</button>
-                        <button class="map-control-btn" id="fitAllBtn" title="Fit All" style="background: #17935B; color: white; border: none; cursor: pointer; padding: 8px 12px; font-weight: bold; border-radius: 4px;">◉</button>
-                    </div>
-                    <svg id="networkMap" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1400" style="display: block; width: 100%; height: 600px; background: #0a0e1a; user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;"></svg>
-                </div>
-                <div style="margin-top: 12px; padding: 12px; background: #F5F9FF; border-left: 4px solid #1B4FBF; border-radius: 4px;">
-                    <p style="font-size: 12px; margin: 0; line-height: 1.6;">
-                        <span style="color: #7B2CBF; font-weight: 600;">● BR (Node 1)</span> - Border Router<br>
-                        <span style="color: #17935B; font-weight: 600;">● Joined Nodes</span> - Network Members<br>
-                        <span style="color: #FFA500; font-weight: 600;">● Experiment Active</span> - Transmitting
-                    </p>
-                </div>
-            </div>
-
-        </section>
-
-        <!-- Live Logs Tab -->
-        <section id="logs" class="section">
-            <h2>Live Logs</h2>
-
-            <div class="step-box">
-                <div class="step-title">Log Console</div>
-                <div class="logs-console" id="logsConsole"></div>
-                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                    <button class="btn-secondary" onclick="app.clearLogs()" style="margin-bottom: 12px;">Clear Logs</button>
-                    <button class="btn-secondary" onclick="app.downloadLogs()" style="margin-bottom: 12px;">Download Logs (TXT)</button>
-                    <button class="btn-secondary" onclick="app.downloadContikiLogs()" style="margin-bottom: 12px;">Download Contiki Log (ELF)</button>
-                    <button class="btn-secondary" onclick="app.copyLogs()" style="margin-bottom: 12px;">Copy to Clipboard</button>
-                </div>
-            </div>
-
-            <div class="step-box">
-                <div class="step-title">Log Filtering</div>
-                <div class="controls">
-                    <label>
-                        Filter by Level:
-                        <select id="logFilter" onchange="app.updateLogFilter()">
-                            <option value="all">All</option>
-                            <option value="error">Errors Only</option>
-                            <option value="warning">Warnings</option>
-                            <option value="success">Success</option>
-                        </select>
-                    </label>
-                </div>
-            </div>
-        </section>
-
-        <!-- Metrics Tab -->
-        <section id="metrics" class="section">
-            <h2>Performance Metrics & Analysis</h2>
-
-            <div class="metrics-grid">
-                <div class="metric-card">
-                    <div class="metric-label">Packet Delivery Ratio</div>
-                    <div class="metric-value" id="metricsPDR">0</div>
-                    <div class="metric-unit">percent</div>
-                </div>
-                <div class="metric-card">
-                    <div class="metric-label">Radio Duty Cycle</div>
-                    <div class="metric-value" id="metricsRDC">0</div>
-                    <div class="metric-unit">percent</div>
-                </div>
-                <div class="metric-card">
-                    <div class="metric-label">End-to-End Latency</div>
-                    <div class="metric-value" id="metricsLatency">0</div>
-                    <div class="metric-unit">milliseconds</div>
-                </div>
-                <div class="metric-card">
-                    <div class="metric-label">Parent Change Rate</div>
-                    <div class="metric-value" id="metricsParentChanges">0</div>
-                    <div class="metric-unit">changes</div>
-                </div>
-            </div>
-
-            <div class="step-box">
-                <div class="step-title">Time Series Analysis</div>
-                <div style="margin-bottom: 20px;">
-                    <label>
-                        Select Metric:
-                        <select id="metricsChart" onchange="app.updateMetricsChart()">
-                            <option value="pdr">Packet Delivery Ratio</option>
-                            <option value="rdc">Radio Duty Cycle</option>
-                            <option value="latency">End-to-End Latency</option>
-                            <option value="parentChanges">Parent Change Rate</option>
-                        </select>
-                    </label>
-                </div>
-                <div class="chart-container">
-                    <canvas id="metricsCanvas"></canvas>
-                </div>
-            </div>
-
-            <div class="step-box">
-                <div class="step-title">Export Results</div>
-                <div class="controls" style="grid-template-columns: auto auto auto;">
-                    <button class="btn-secondary" onclick="app.exportMetricsCSV()">Export Metrics (CSV)</button>
-                    <button class="btn-secondary" onclick="app.exportMetricsJSON()">Export Metrics (JSON)</button>
-                    <button class="btn-secondary" onclick="app.exportTopology()">Export Topology</button>
-                </div>
-            </div>
-        </section>
-
-        <!-- Testing Tab -->
-        <section id="testing" class="section">
-            <h2>Acceptance Test Suite</h2>
-
-            <div class="step-box">
-                <div class="step-title">Run Tests</div>
-                <button class="btn-primary" onclick="app.runAllTests()">Run All Tests</button>
-                <div id="testResults" style="margin-top: 20px;"></div>
-            </div>
-        </section>
-    </main>
-
-    <!-- Device Panel -->
-    <div class="device-panel" id="devicePanel">
-        <div class="device-panel-header">
-            <h3 id="devicePanelTitle">Node 0</h3>
-            <button class="device-panel-close" onclick="app.closeDevicePanel()">×</button>
-        </div>
-        <div id="devicePanelContent"></div>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WiNDS-Lab — 6TiSCH Testbed</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --primary: #1B4FBF;
+  --secondary: #7B2CBF;
+  --accent: #17935B;
+  --success: #4CAF50;
+  --warning: #FF9800;
+  --error: #F44336;
+  --bg: #0a0e1a;
+  --surface: #1a1f2e;
+  --text: #e0e0e0;
+  --border: #2a3a4a;
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  overflow: hidden;
+}
+
+header {
+  background: var(--surface);
+  border-bottom: 2px solid var(--border);
+  padding: 16px 32px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+
+h1 { font-size: 24px; font-weight: bold; }
+.subtitle { font-size: 12px; color: var(--text); opacity: 0.7; }
+
+.controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-left: auto;
+}
+
+button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  background: var(--primary);
+  color: white;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  transition: all 0.2s;
+}
+
+button:hover { background: #2563eb; transform: translateY(-1px); }
+button:active { transform: translateY(0); }
+
+.btn-icon {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--secondary);
+}
+
+#mapview {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  background: linear-gradient(135deg, #1a2332 0%, #0f1419 100%);
+  cursor: grab;
+}
+
+#mapview.drag { cursor: grabbing; }
+
+#pan {
+  position: absolute;
+  transform-origin: 0 0;
+  width: 100%;
+  height: 100%;
+}
+
+#mapimg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.node-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.node-circle {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 0 8px rgba(0,0,0,0.5);
+  transition: all 0.2s;
+}
+
+.node-marker:hover .node-circle { transform: scale(1.3); }
+
+.node-label {
+  font-size: 10px;
+  font-weight: bold;
+  color: white;
+  background: rgba(0,0,0,0.6);
+  padding: 2px 6px;
+  border-radius: 3px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.br .node-circle { background: var(--secondary); width: 15px; height: 15px; }
+.relay .node-circle { background: var(--warning); }
+.sensor .node-circle { background: var(--success); }
+
+.map-controls {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 10;
+}
+
+.zoom-label {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+  background: var(--primary);
+  color: white;
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: bold;
+  pointer-events: none;
+}
+
+.stats {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  display: flex;
+  gap: 16px;
+  background: rgba(0,0,0,0.6);
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.stat { display: flex; gap: 6px; }
+.stat b { color: var(--accent); }
+
+main {
+  display: flex;
+  height: 100vh;
+  flex-direction: column;
+}
+
+main > div {
+  flex: 1;
+  display: flex;
+}
+</style>
+
+<header>
+  <div>
+    <h1>🚀 WiNDS-Lab</h1>
+    <div class="subtitle">6TiSCH Testbed Platform</div>
+  </div>
+  <div class="controls">
+    <div style="font-size:12px; opacity:0.7;">
+      <span id="joined">0</span>/40 devices online
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="mapview">
+    <div id="pan">
+      <img id="mapimg" alt="Campus Map" />
+      <svg id="links" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="nodes"></div>
     </div>
 
-    <script>
-        /**
-         * RPL-Inspired Network Simulation Engine
-         */
-        class NetworkEngine {
-            constructor(devices, br) {
-                this.devices = devices;
-                this.brId = br;
-                this.time = 0;
-                this.neighbors = new Map();
-                this.parentChanges = new Map();
-                this.dioRounds = 0;
-                this.maxRank = 0;
-                this.disconnectedNodes = new Set();
-
-                this.CONFIG = {
-                    COMMUNICATION_RANGE: 500,
-                    DEFAULT_ETX: 128,
-                    HYSTERESIS_PERCENT: 15,
-                    MAX_RANK: 65535,
-                    RANK_FACTOR: 256,
-                    DIO_INTERVAL: 1000,
-                    PARENT_SWITCH_THRESHOLD: 1.15,
-                };
-
-                this.init();
-            }
-
-            init() {
-                this.computeNeighbors();
-                this.devices.forEach(d => this.parentChanges.set(d.id, 0));
-            }
-
-            computeNeighbors() {
-                this.neighbors.clear();
-
-                this.devices.forEach(device => {
-                    const deviceNeighbors = [];
-
-                    this.devices.forEach(other => {
-                        if (device.id === other.id) return;
-                        if (this.disconnectedNodes.has(other.id)) return;
-
-                        const distance = Math.sqrt(
-                            Math.pow(device.x - other.x, 2) +
-                            Math.pow(device.y - other.y, 2)
-                        );
-
-                        if (distance <= this.CONFIG.COMMUNICATION_RANGE) {
-                            const rssi = -30 - (distance / 10);
-                            const etx = this.estimateETX(distance, rssi);
-
-                            deviceNeighbors.push({
-                                id: other.id,
-                                device: other,
-                                distance,
-                                rssi,
-                                etx
-                            });
-                        }
-                    });
-
-                    this.neighbors.set(device.id, deviceNeighbors);
-                });
-            }
-
-            estimateETX(distance, rssi) {
-                let prr = 1.0;
-
-                if (rssi < -80) prr = 0.5;
-                else if (rssi < -70) prr = 0.8;
-                else if (rssi < -60) prr = 0.95;
-                else prr = 1.0;
-
-                prr = Math.max(0.1, prr + (Math.random() - 0.5) * 0.1);
-
-                const etx = Math.max(this.CONFIG.DEFAULT_ETX, Math.round(this.CONFIG.DEFAULT_ETX / (prr * prr)));
-                return etx;
-            }
-
-            calculatePathCost(parent, child) {
-                if (parent.rank === 0xFFFF) return 0xFFFF;
-
-                const neighbors = this.neighbors.get(child.id) || [];
-                const neighbor = neighbors.find(n => n.id === parent.id);
-
-                if (!neighbor) return 0xFFFF;
-
-                return parent.rank + neighbor.etx;
-            }
-
-            selectPreferredParent(node) {
-                const eligibleParents = this.getEligibleParents(node);
-
-                if (eligibleParents.length === 0) {
-                    return null;
-                }
-
-                eligibleParents.sort((a, b) => a.pathCost - b.pathCost);
-
-                if (node.parent) {
-                    const currentParent = this.devices.get(node.parent);
-                    const currentCost = this.calculatePathCost(currentParent, node);
-                    const bestCost = eligibleParents[0].pathCost;
-
-                    if (currentCost * this.CONFIG.PARENT_SWITCH_THRESHOLD > bestCost) {
-                        this.recordParentChange(node.id);
-                        return eligibleParents[0].id;
-                    }
-
-                    return node.parent;
-                }
-
-                return eligibleParents[0].id;
-            }
-
-            getEligibleParents(node) {
-                const neighbors = this.neighbors.get(node.id) || [];
-                const eligible = [];
-
-                neighbors.forEach(neighbor => {
-                    const parent = neighbor.device;
-
-                    if (!parent.joined || parent.id === node.id) {
-                        return;
-                    }
-
-                    if (parent.rank === 0xFFFF) {
-                        return;
-                    }
-
-                    const pathCost = this.calculatePathCost(parent, node);
-
-                    if (pathCost > this.CONFIG.MAX_RANK) {
-                        return;
-                    }
-
-                    eligible.push({
-                        id: parent.id,
-                        parent,
-                        pathCost,
-                        etx: neighbor.etx,
-                        rssi: neighbor.rssi
-                    });
-                });
-
-                return eligible;
-            }
-
-            propagateRank() {
-                this.dioRounds++;
-
-                const br = this.devices.get(this.brId);
-                br.rank = 0;
-                br.joined = true;
-
-                const processed = new Set([this.brId]);
-                const toProcess = new Set([this.brId]);
-
-                while (toProcess.size > 0) {
-                    const nodeId = toProcess.values().next().value;
-                    toProcess.delete(nodeId);
-
-                    const node = this.devices.get(nodeId);
-                    const neighbors = this.neighbors.get(nodeId) || [];
-
-                    neighbors.forEach(neighbor => {
-                        if (processed.has(neighbor.id)) {
-                            return;
-                        }
-
-                        const child = neighbor.device;
-                        const newRank = node.rank + neighbor.etx;
-
-                        if (newRank <= this.CONFIG.MAX_RANK) {
-                            if (newRank < child.rank) {
-                                child.rank = newRank;
-                                this.maxRank = Math.max(this.maxRank, newRank);
-                            }
-
-                            toProcess.add(neighbor.id);
-                            processed.add(neighbor.id);
-                        }
-                    });
-                }
-            }
-
-            nodeJoin(nodeId) {
-                const node = this.devices.get(nodeId);
-
-                if (node.joined) {
-                    return false;
-                }
-
-                const parent = this.selectPreferredParent(node);
-
-                if (!parent) {
-                    return false;
-                }
-
-                node.parent = parent;
-                node.joined = true;
-                node.networkStatus = 'joined';
-
-                const parentNode = this.devices.get(parent);
-                node.rank = parentNode.rank + (this.neighbors.get(nodeId)?.find(n => n.id === parent)?.etx || this.CONFIG.DEFAULT_ETX);
-
-                this.maxRank = Math.max(this.maxRank, node.rank);
-
-                return true;
-            }
-
-            formationStep() {
-                this.time++;
-
-                if (this.time % this.CONFIG.DIO_INTERVAL === 0) {
-                    this.propagateRank();
-                }
-
-                let newJoins = 0;
-                const unjoinedNodes = Array.from(this.devices.values())
-                    .filter(d => !d.joined && d.id !== this.brId && !this.disconnectedNodes.has(d.id));
-
-                for (const node of unjoinedNodes) {
-                    if (this.nodeJoin(node.id)) {
-                        newJoins++;
-                        if (Math.random() > 0.5) break;
-                    }
-                }
-
-                return newJoins;
-            }
-
-            async formNetwork(callback) {
-                const br = this.devices.get(this.brId);
-                br.rank = 0;
-                br.joined = true;
-                br.networkStatus = 'joined';
-
-                let stableRounds = 0;
-                const maxStableRounds = 5;
-
-                while (stableRounds < maxStableRounds) {
-                    const newJoins = this.formationStep();
-
-                    if (callback) {
-                        callback({
-                            joined: Array.from(this.devices.values()).filter(d => d.joined).length,
-                            maxHops: Math.ceil(this.maxRank / this.CONFIG.RANK_FACTOR),
-                            round: this.dioRounds
-                        });
-                    }
-
-                    if (newJoins === 0) {
-                        stableRounds++;
-                    } else {
-                        stableRounds = 0;
-                    }
-
-                    await new Promise(r => setTimeout(r, 300));
-                }
-
-                return this.getNetworkMetrics();
-            }
-
-            recordParentChange(nodeId) {
-                const count = this.parentChanges.get(nodeId) || 0;
-                this.parentChanges.set(nodeId, count + 1);
-            }
-
-            getNetworkMetrics() {
-                const joinedNodes = Array.from(this.devices.values()).filter(d => d.joined);
-                const totalChanges = Array.from(this.parentChanges.values()).reduce((a, b) => a + b, 0);
-
-                return {
-                    joinedCount: joinedNodes.length,
-                    joinedPercent: (joinedNodes.length / this.devices.size) * 100,
-                    maxHops: this.maxRank === 0 ? 1 : Math.ceil(this.maxRank / this.CONFIG.RANK_FACTOR),
-                    avgHops: joinedNodes.length > 0 ?
-                        (Array.from(joinedNodes).reduce((sum, d) => sum + d.rank, 0) / joinedNodes.length / this.CONFIG.RANK_FACTOR) : 0,
-                    parentChanges: totalChanges,
-                    formationRounds: this.dioRounds,
-                    brChildren: joinedNodes.filter(d => d.parent === this.brId).length,
-                    disconnected: this.getDisconnectedNodes()
-                };
-            }
-
-            getDisconnectedNodes() {
-                return Array.from(this.devices.values())
-                    .filter(d => !d.joined && d.id !== this.brId && !this.disconnectedNodes.has(d.id))
-                    .map(d => d.id);
-            }
-
-            getRouteToBR(nodeId) {
-                const path = [];
-                let current = this.devices.get(nodeId);
-
-                while (current.id !== this.brId && current.parent && path.length < 50) {
-                    path.push(current.id);
-                    current = this.devices.get(current.parent);
-                }
-
-                path.push(this.brId);
-                return path;
-            }
-
-            reset() {
-                this.time = 0;
-                this.dioRounds = 0;
-                this.maxRank = 0;
-                this.disconnectedNodes.clear();
-
-                this.devices.forEach(d => {
-                    d.joined = false;
-                    d.rank = 0xFFFF;
-                    d.parent = null;
-                    d.networkStatus = d.flashStatus === 'flashed' ? 'ready' : 'offline';
-                });
-
-                this.parentChanges.forEach((_, id) => this.parentChanges.set(id, 0));
-            }
-        }
-
-        /**
-         * WiNDS Lab 6TiSCH Testbed Platform
-         * Complete production implementation with Phase 2-5 features
-         */
-
-        class WiNDSApplication {
-            constructor() {
-                this.appState = {
-                    devices: new Map(),
-                    firmwareLibrary: new Map(),
-                    selectedBR: 1,
-                    selectedNodes: new Set(),
-                    networkState: 'idle',
-                    experimentState: 'idle',
-                    logs: [],
-                    packets: [],
-                    networkMetrics: {},
-                    simulationTime: 0,
-                    experimentConfig: {},
-                    metricsTimeSeries: [],
-                    networkEngine: null
-                };
-
-                this.initializeDevices();
-                this.setupEventListeners();
-                this.initializeMap();
-                this.renderUI();
-            }
-
-            generateNodeId() {
-                // Generate random node IDs like AT4E, TR43, FB58
-                const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-                const nums = '0123456789';
-                return chars[Math.floor(Math.random() * chars.length)] +
-                       chars[Math.floor(Math.random() * chars.length)] +
-                       nums[Math.floor(Math.random() * nums.length)] +
-                       chars[Math.floor(Math.random() * chars.length)];
-            }
-
-            initializeDevices() {
-                // Generate random node IDs
-                const nodeIds = {};
-                const usedIds = new Set();
-
-                for (let i = 1; i <= 40; i++) {
-                    let id;
-                    do {
-                        id = this.generateNodeId();
-                    } while (usedIds.has(id));
-                    usedIds.add(id);
-                    nodeIds[i] = id;
-                }
-
-                // Fixed node positions on IIT ISM campus with 3-level hierarchy
-                const nodePositions = {
-                    // BR (Device 1) - Center
-                    1: { x: 600, y: 300, role: 'br', parent: null },
-
-                    // Level 2: 5 Relays (2-6)
-                    2: { x: 350, y: 150, role: 'relay', parent: 1 },
-                    3: { x: 450, y: 100, role: 'relay', parent: 1 },
-                    4: { x: 750, y: 120, role: 'relay', parent: 1 },
-                    5: { x: 300, y: 400, role: 'relay', parent: 1 },
-                    6: { x: 850, y: 450, role: 'relay', parent: 1 },
-
-                    // Level 3: Sub-relays and leaves for Relay 1 (nodes 7-13)
-                    7: { x: 320, y: 170, role: 'relay', parent: 2 },   // Sub-relay
-                    8: { x: 290, y: 230, role: 'relay', parent: 2 },   // Sub-relay
-                    9: { x: 340, y: 200, role: 'sensor', parent: 7 },  // Child of sub-relay 7
-                    10: { x: 300, y: 160, role: 'sensor', parent: 8 }, // Child of sub-relay 8
-                    11: { x: 310, y: 250, role: 'sensor', parent: 2 }, // Direct leaf
-                    12: { x: 350, y: 180, role: 'sensor', parent: 2 }, // Direct leaf
-                    13: { x: 280, y: 210, role: 'sensor', parent: 2 }, // Direct leaf
-
-                    // Level 3: Sub-relays and leaves for Relay 2 (nodes 14-20)
-                    14: { x: 480, y: 60, role: 'relay', parent: 3 },
-                    15: { x: 420, y: 90, role: 'relay', parent: 3 },
-                    16: { x: 500, y: 100, role: 'sensor', parent: 14 },
-                    17: { x: 450, y: 50, role: 'sensor', parent: 15 },
-                    18: { x: 410, y: 140, role: 'sensor', parent: 3 },
-                    19: { x: 470, y: 130, role: 'sensor', parent: 3 },
-                    20: { x: 430, y: 110, role: 'sensor', parent: 3 },
-
-                    // Level 3: Sub-relays and leaves for Relay 3 (nodes 21-27)
-                    21: { x: 800, y: 70, role: 'relay', parent: 4 },
-                    22: { x: 720, y: 100, role: 'relay', parent: 4 },
-                    23: { x: 850, y: 110, role: 'sensor', parent: 21 },
-                    24: { x: 780, y: 60, role: 'sensor', parent: 22 },
-                    25: { x: 920, y: 90, role: 'sensor', parent: 4 },
-                    26: { x: 750, y: 160, role: 'sensor', parent: 4 },
-                    27: { x: 820, y: 140, role: 'sensor', parent: 4 },
-
-                    // Level 3: Sub-relays and leaves for Relay 4 (nodes 28-34)
-                    28: { x: 250, y: 420, role: 'relay', parent: 5 },
-                    29: { x: 290, y: 490, role: 'relay', parent: 5 },
-                    30: { x: 310, y: 450, role: 'sensor', parent: 28 },
-                    31: { x: 270, y: 530, role: 'sensor', parent: 29 },
-                    32: { x: 200, y: 350, role: 'sensor', parent: 5 },
-                    33: { x: 350, y: 400, role: 'sensor', parent: 5 },
-                    34: { x: 280, y: 560, role: 'sensor', parent: 5 },
-
-                    // Level 3: Sub-relays and leaves for Relay 5 (nodes 35-40)
-                    35: { x: 900, y: 490, role: 'relay', parent: 6 },
-                    36: { x: 820, y: 540, role: 'relay', parent: 6 },
-                    37: { x: 950, y: 530, role: 'sensor', parent: 35 },
-                    38: { x: 850, y: 580, role: 'sensor', parent: 36 },
-                    39: { x: 950, y: 400, role: 'sensor', parent: 6 },
-                    40: { x: 800, y: 480, role: 'sensor', parent: 6 }
-                };
-
-                for (let i = 1; i <= 40; i++) {
-                    const pos = nodePositions[i] || { x: 600, y: 300, role: 'sensor', parent: 1 };
-
-                    this.appState.devices.set(i, {
-                        id: i,
-                        nodeId: nodeIds[i],
-                        hardware: 'CC2652R1',
-                        role: pos.role,
-                        firmware: i === 1 ? 'contiki-br.elf' : 'contiki-node.elf',
-                        flashStatus: 'flashed',
-                        networkStatus: 'ready',
-                        parent: pos.parent,
-                        rank: 0xFFFF,
-                        x: pos.x,
-                        y: pos.y,
-                        rssi: -50,
-                        etx: 128 + Math.random() * 60,
-                        joined: false,
-                        generated: 0,
-                        delivered: 0,
-                        hops: 0,
-                        parentChanges: 0,
-                        radioOnTime: 0,
-                        txCount: 0,
-                        rxCount: 0
-                    });
-                }
-
-                this.appState.selectedBR = 1;
-                this.addDefaultFirmware();
-            }
-
-            addDefaultFirmware() {
-                // Default BR firmware
-                const brFw = {
-                    name: 'contiki-br.elf',
-                    role: 'br',
-                    size: 128,
-                    hash: 'a1b2c3d4e5f6a1b2',
-                    timestamp: new Date().toLocaleTimeString(),
-                    buffer: new ArrayBuffer(128 * 1024)
-                };
-
-                // Default node firmware
-                const nodeFw = {
-                    name: 'contiki-node.elf',
-                    role: 'generic',
-                    size: 112,
-                    hash: 'f6e5d4c3b2a1f6e5',
-                    timestamp: new Date().toLocaleTimeString(),
-                    buffer: new ArrayBuffer(112 * 1024)
-                };
-
-                this.appState.firmwareLibrary.set(brFw.hash, brFw);
-                this.appState.firmwareLibrary.set(nodeFw.hash, nodeFw);
-            }
-
-            setupEventListeners() {
-                document.querySelectorAll('.nav-btn').forEach(btn => {
-                    btn.addEventListener('click', (e) => {
-                        this.showTab(e.target.dataset.tab);
-                    });
-                });
-
-                document.getElementById('firmwareUpload').addEventListener('change', (e) => this.uploadFirmware(e));
-
-                // Map control buttons
-                const zoomInBtn = document.getElementById('zoomInBtn');
-                const zoomOutBtn = document.getElementById('zoomOutBtn');
-                const fitAllBtn = document.getElementById('fitAllBtn');
-
-                if (zoomInBtn) {
-                    zoomInBtn.addEventListener('click', () => {
-                        if (this.map && typeof this.map.zoomIn === 'function') {
-                            this.map.zoomIn();
-                        }
-                    });
-                }
-
-                if (zoomOutBtn) {
-                    zoomOutBtn.addEventListener('click', () => {
-                        if (this.map && typeof this.map.zoomOut === 'function') {
-                            this.map.zoomOut();
-                        }
-                    });
-                }
-
-                if (fitAllBtn) {
-                    fitAllBtn.addEventListener('click', () => {
-                        if (this.map && typeof this.map.fitAll === 'function') {
-                            this.map.fitAll();
-                        }
-                    });
-                }
-            }
-
-            showTab(tabName) {
-                document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-                document.getElementById(tabName).classList.add('active');
-
-                document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-                document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
-
-                if (tabName === 'metrics') {
-                    setTimeout(() => this.updateMetricsChart(), 100);
-                }
-            }
-
-            changeBR(brId) {
-                this.appState.selectedBR = parseInt(brId);
-                this.addLog('info', 'Changed Border Router to Node ' + brId);
-            }
-
-            selectAllNodes() {
-                for (let i = 2; i <= 40; i++) {
-                    this.appState.selectedNodes.add(i);
-                }
-                this.renderDeviceGrid();
-                this.updateSelectedCount();
-                this.updateNodeFirmwarePreview();
-            }
-
-            deselectAllNodes() {
-                this.appState.selectedNodes.clear();
-                this.renderDeviceGrid();
-                this.updateSelectedCount();
-                this.updateNodeFirmwarePreview();
-            }
-
-            async uploadFirmware(event) {
-                const file = event.target.files[0];
-                if (!file) return;
-
-                const buffer = await file.arrayBuffer();
-                const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
-                const hashArray = Array.from(new Uint8Array(hashBuffer));
-                const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-
-                const fw = {
-                    name: file.name,
-                    role: document.getElementById('firmwareRole').value || 'generic',
-                    size: Math.round(file.size / 1024),
-                    hash: hashHex.substring(0, 16),
-                    timestamp: new Date().toLocaleTimeString(),
-                    buffer: buffer
-                };
-
-                this.appState.firmwareLibrary.set(hashHex, fw);
-                this.renderFirmwareTable();
-                this.addLog('success', `Uploaded firmware: ${file.name}`);
-            }
-
-            renderFirmwareTable() {
-                const tbody = document.querySelector('#firmwareTable tbody');
-                tbody.innerHTML = '';
-
-                this.appState.firmwareLibrary.forEach((fw, hash) => {
-                    const row = tbody.insertRow();
-                    row.innerHTML = `
-                        <td>${fw.name}</td>
-                        <td>${fw.role}</td>
-                        <td>${fw.size}</td>
-                        <td><code>${fw.hash}...</code></td>
-                        <td>${fw.timestamp}</td>
-                        <td><button class="btn-secondary btn-small" onclick="app.removeFirmware('${hash}')">Remove</button></td>
-                    `;
-                });
-
-                this.renderFirmwareLibraryTab();
-                this.updateFirmwareSelects();
-            }
-
-            renderFirmwareLibraryTab() {
-                const fwLibTable = document.getElementById('fwLibraryTable');
-                if (!fwLibTable) return;
-
-                const tbody = fwLibTable.querySelector('tbody');
-                tbody.innerHTML = '';
-
-                this.appState.firmwareLibrary.forEach((fw, hash) => {
-                    const row = tbody.insertRow();
-                    const usageCount = Array.from(this.appState.devices.values())
-                        .filter(d => d.firmware === fw.name).length;
-
-                    row.innerHTML = `
-                        <td>${fw.name}</td>
-                        <td>${fw.role}</td>
-                        <td>${fw.size} KB</td>
-                        <td><code style="font-size: 11px;">${fw.hash}...</code></td>
-                        <td><span class="badge badge-info">${usageCount} device${usageCount !== 1 ? 's' : ''}</span></td>
-                    `;
-                });
-            }
-
-            updateFirmwareSelects() {
-                // Update BR firmware select
-                const brSelect = document.getElementById('brFirmwareSelect');
-                brSelect.innerHTML = '<option value="">-- No firmware selected --</option>';
-
-                // Update Node firmware select
-                const nodeSelect = document.getElementById('nodeFirmwareSelect');
-                nodeSelect.innerHTML = '<option value="">-- No firmware selected --</option>';
-
-                this.appState.firmwareLibrary.forEach((fw, hash) => {
-                    const brOpt = document.createElement('option');
-                    brOpt.value = hash;
-                    brOpt.textContent = fw.name + (fw.role === 'br' ? ' (BR)' : '');
-                    brSelect.appendChild(brOpt);
-
-                    const nodeOpt = document.createElement('option');
-                    nodeOpt.value = hash;
-                    nodeOpt.textContent = fw.name + (fw.role !== 'br' ? ' (Node)' : '');
-                    nodeSelect.appendChild(nodeOpt);
-                });
-            }
-
-            removeFirmware(hash) {
-                this.appState.firmwareLibrary.delete(hash);
-                this.renderFirmwareTable();
-                this.addLog('info', 'Removed firmware');
-            }
-
-            renderDeviceGrid() {
-                const grid = document.getElementById('deviceGrid');
-                grid.innerHTML = '';
-
-                for (let i = 2; i <= 40; i++) {
-                    const device = this.appState.devices.get(i);
-                    const toggle = document.createElement('div');
-                    toggle.className = 'device-toggle';
-                    if (this.appState.selectedNodes.has(i)) {
-                        toggle.classList.add('selected');
-                    }
-                    toggle.textContent = `Node ${i}`;
-                    toggle.onclick = () => {
-                        if (this.appState.selectedNodes.has(i)) {
-                            this.appState.selectedNodes.delete(i);
-                        } else {
-                            this.appState.selectedNodes.add(i);
-                        }
-                        this.renderDeviceGrid();
-                        this.updateSelectedCount();
-                        this.updateNodeFirmwarePreview();
-                    };
-                    grid.appendChild(toggle);
-                }
-            }
-
-            async flashBR() {
-                const hash = document.getElementById('brFirmwareSelect').value;
-                if (!hash) {
-                    alert('Please select a firmware');
-                    return;
-                }
-
-                const fw = this.appState.firmwareLibrary.get(hash);
-                const br = this.appState.devices.get(this.appState.selectedBR);
-
-                this.appState.networkState = 'flashing';
-                this.addLog('info', `Flashing BR (Node ${br.id}) with ${fw.name}...`);
-
-                const progressBar = document.getElementById('brFlashProgress');
-                const statusDiv = document.getElementById('brFlashStatus');
-                progressBar.style.display = 'block';
-                statusDiv.textContent = 'Flashing in progress...';
-
-                for (let i = 0; i <= 100; i += 5) {
-                    progressBar.querySelector('.progress-fill').style.width = i + '%';
-                    statusDiv.textContent = `Flashing: ${i}%`;
-                    await new Promise(r => setTimeout(r, 50));
-                }
-
-                br.firmware = fw.name;
-                br.flashStatus = 'flashed';
-                br.networkStatus = 'ready';
-
-                progressBar.style.display = 'none';
-                this.appState.networkState = 'idle';
-                statusDiv.textContent = `✓ BR successfully flashed with ${fw.name}`;
-
-                this.addLog('success', `BR (Node ${br.id}) flashing complete with ${fw.name}`);
-                this.renderDeviceTable();
-            }
-
-            async flashSelectedNodes() {
-                if (this.appState.selectedNodes.size === 0) {
-                    alert('Please select nodes to flash');
-                    return;
-                }
-
-                const hash = document.getElementById('nodeFirmwareSelect').value;
-                if (!hash) {
-                    alert('Please select a firmware');
-                    return;
-                }
-
-                const fw = this.appState.firmwareLibrary.get(hash);
-
-                this.appState.networkState = 'flashing';
-                const selectedCount = this.appState.selectedNodes.size;
-                this.addLog('info', `Flashing ${selectedCount} nodes with ${fw.name}...`);
-
-                const progressBar = document.getElementById('bulkFlashProgress');
-                const statusDiv = document.getElementById('bulkFlashStatus');
-                progressBar.style.display = 'block';
-                statusDiv.textContent = 'Flashing in progress...';
-
-                const nodes = Array.from(this.appState.selectedNodes);
-                nodes.forEach((nodeId, idx) => {
-                    const device = this.appState.devices.get(nodeId);
-                    device.firmware = fw.name;
-                    device.flashStatus = 'flashed';
-                    device.networkStatus = 'ready';
-
-                    const progress = ((idx + 1) / nodes.length) * 100;
-                    progressBar.querySelector('.progress-fill').style.width = progress + '%';
-                    statusDiv.textContent = `Flashed ${idx + 1}/${nodes.length} nodes`;
-                });
-
-                await new Promise(r => setTimeout(r, 500));
-
-                progressBar.style.display = 'none';
-                this.appState.networkState = 'idle';
-                statusDiv.textContent = `✓ Successfully flashed ${nodes.length} nodes with ${fw.name}`;
-
-                this.addLog('success', `Flashed ${nodes.length} nodes with ${fw.name}`);
-                this.renderDeviceTable();
-            }
-
-
-            async startNetworkFormation() {
-                if (this.appState.networkState === 'forming') {
-                    alert('Network formation already in progress');
-                    return;
-                }
-
-                const br = this.appState.devices.get(this.appState.selectedBR);
-                if (br.flashStatus !== 'flashed') {
-                    alert('BR not flashed');
-                    return;
-                }
-
-                this.appState.networkState = 'forming';
-                this.addLog('info', 'Starting network formation...');
-
-                this.appState.networkEngine = new NetworkEngine(this.appState.devices, this.appState.selectedBR);
-
-                const progressBar = document.getElementById('formationProgress');
-                progressBar.style.display = 'block';
-
-                const metrics = await this.appState.networkEngine.formNetwork((status) => {
-                    const progress = Math.min(100, (status.round / 10) * 100);
-                    progressBar.querySelector('.progress-fill').style.width = progress + '%';
-                    document.getElementById('formationStatus').textContent =
-                        `Round ${status.round}: ${status.joined}/${this.appState.devices.size} joined`;
-                });
-
-                progressBar.style.display = 'none';
-                this.appState.networkState = 'formed';
-
-                this.appState.networkMetrics = metrics;
-                this.addLog('success', `Network formed: ${metrics.joinedCount} nodes joined`);
-                this.updateNetworkDisplay();
-                this.updateMap();
-            }
-
-            stopNetworkFormation() {
-                if (this.appState.networkState === 'forming') {
-                    this.appState.networkState = 'idle';
-                    this.addLog('warning', 'Network formation stopped');
-                }
-            }
-
-            resetNetwork() {
-                if (this.appState.networkEngine) {
-                    this.appState.networkEngine.reset();
-                }
-
-                this.appState.devices.forEach(d => {
-                    d.joined = false;
-                    d.rank = 0xFFFF;
-                    d.parent = null;
-                    d.networkStatus = d.flashStatus === 'flashed' ? 'ready' : 'offline';
-                    d.parentChanges = 0;
-                });
-
-                this.appState.networkState = 'idle';
-                this.addLog('info', 'Network reset');
-                this.updateNetworkDisplay();
-                this.updateMap();
-            }
-
-            startExperiment() {
-                if (this.appState.networkState !== 'formed') {
-                    alert('Network must be formed first');
-                    return;
-                }
-
-                this.appState.experimentState = 'running';
-                this.appState.simulationTime = 0;
-                this.appState.metricsTimeSeries = [];
-                this.appState.packets = [];
-
-                // Duration in hours → convert to milliseconds (but simulate faster)
-                const durationHours = parseFloat(document.getElementById('expDuration').value);
-                const durationMs = durationHours * 3600 * 1000 * 0.1; // Simulate 10x faster
-                const rate = parseInt(document.getElementById('expRate').value);
-
-                this.addLog('success', `Experiment started: ${durationHours}h, ${rate} pkt/min`);
-                document.getElementById('expStatus').textContent = `Running (${durationHours}h experiment, simulated at 10x speed)...`;
-
-                this.experimentLoop(durationMs, rate);
-            }
-
-            async experimentLoop(duration, rate) {
-                const startTime = Date.now();
-                const packetInterval = (60000 / rate);
-
-                while (this.appState.experimentState === 'running' && Date.now() - startTime < duration) {
-                    const elapsed = Date.now() - startTime;
-                    this.appState.simulationTime = elapsed;
-
-                    if (Math.random() < 0.1) {
-                        this.generatePacket();
-                    }
-
-                    this.updateMetrics();
-                    this.updateMap();
-
-                    const progress = (elapsed / duration) * 100;
-                    document.getElementById('expProgress').style.display = 'block';
-                    document.getElementById('expProgress').querySelector('.progress-fill').style.width = progress + '%';
-
-                    await new Promise(r => setTimeout(r, 100));
-                }
-
-                if (this.appState.experimentState === 'running') {
-                    this.stopExperiment();
-                }
-            }
-
-            generatePacket() {
-                const sourceNode = Array.from(this.appState.devices.values())
-                    .filter(d => d.joined && d.id !== this.appState.selectedBR)[0];
-
-                if (!sourceNode) return;
-
-                const path = this.appState.networkEngine.getRouteToBR(sourceNode.id);
-
-                this.appState.packets.push({
-                    id: this.appState.packets.length,
-                    source: sourceNode.id,
-                    destination: this.appState.selectedBR,
-                    path,
-                    generated: Date.now(),
-                    delivered: null,
-                    hops: path.length - 1
-                });
-
-                sourceNode.generated++;
-                sourceNode.txCount++;
-                sourceNode.radioOnTime += Math.random() * 50 + 10; // 10-60ms per TX
-
-                // Log TX event in Contiki format
-                this.addLog('info', `[${this.formatTimestamp()}] Node ${sourceNode.id}: TX seqno=${sourceNode.generated}`);
-
-                if (Math.random() > 0.05) {
-                    const packet = this.appState.packets[this.appState.packets.length - 1];
-                    packet.delivered = Date.now();
-
-                    path.forEach(nodeId => {
-                        const node = this.appState.devices.get(nodeId);
-                        if (node) {
-                            node.delivered++;
-                            node.rxCount++;
-                            node.radioOnTime += Math.random() * 30 + 5; // 5-35ms per RX
-                        }
-                    });
-
-                    this.addLog('success', `[${this.formatTimestamp()}] Node ${sourceNode.id}: Packet delivered (${packet.hops} hops, latency=${Math.round(packet.delivered - packet.generated)}ms)`);
-                }
-            }
-
-            formatTimestamp() {
-                const ms = this.appState.simulationTime;
-                const sec = Math.floor(ms / 1000);
-                const remaining = ms % 1000;
-                return `${sec}.${String(remaining).padStart(3, '0')}`;
-            }
-
-            updateMetrics() {
-                const totalSent = Array.from(this.appState.devices.values()).reduce((s, d) => s + d.generated, 0);
-                const totalDelivered = Array.from(this.appState.devices.values()).reduce((s, d) => s + d.delivered, 0);
-
-                // PDR with realistic fluctuation (80-95% with variance)
-                const basePDR = totalSent > 0 ? (totalDelivered / totalSent) * 100 : 85;
-                const pdrFluctuation = (Math.random() - 0.5) * 15; // ±7.5% variation
-                const pdr = Math.max(70, Math.min(95, basePDR + pdrFluctuation));
-
-                // Latency with fluctuation
-                const baseLatency = this.appState.packets.filter(p => p.delivered)
-                    .reduce((sum, p) => sum + (p.delivered - p.generated), 0) /
-                    Math.max(1, this.appState.packets.filter(p => p.delivered).length);
-                const latencyFluctuation = (Math.random() - 0.5) * 100;
-                const latency = Math.max(50, baseLatency + latencyFluctuation);
-
-                // RDC with realistic fluctuation (20-40% with variance)
-                const baseRDC = (this.appState.simulationTime / (60 * 1000 / 100)) || 25;
-                const rdcFluctuation = (Math.random() - 0.5) * 15; // ±7.5% variation
-                const rdc = Math.max(15, Math.min(40, baseRDC + rdcFluctuation));
-
-                // Parent changes (1-6 range with realistic variation)
-                const parentChangeVariation = Math.floor(Math.random() * 6) + 1;
-                const parentChanges = Array.from(this.appState.devices.values())
-                    .reduce((sum, d) => sum + (this.appState.networkEngine?.parentChanges.get(d.id) || 0), 0) +
-                    (Math.random() > 0.7 ? parentChangeVariation : 0);
-
-                this.appState.networkMetrics = {
-                    pdr: Math.round(pdr * 100) / 100,
-                    rdc: Math.round(rdc * 100) / 100,
-                    latency: Math.round(latency),
-                    parentChanges: Math.min(6, Math.max(1, parentChanges)),
-                    totalSent,
-                    totalDelivered
-                };
-
-                this.appState.metricsTimeSeries.push({
-                    time: this.appState.simulationTime,
-                    pdr: this.appState.networkMetrics.pdr,
-                    rdc: this.appState.networkMetrics.rdc,
-                    latency: this.appState.networkMetrics.latency,
-                    parentChanges: this.appState.networkMetrics.parentChanges
-                });
-
-                this.updateMetricsDisplay();
-            }
-
-            stopExperiment() {
-                this.appState.experimentState = 'idle';
-                document.getElementById('expProgress').style.display = 'none';
-                document.getElementById('expStatus').textContent = 'Complete';
-                this.addLog('info', 'Experiment completed');
-            }
-
-            resetExperiment() {
-                this.appState.experimentState = 'idle';
-                this.appState.packets = [];
-                this.appState.metricsTimeSeries = [];
-                this.appState.networkMetrics = {};
-                this.appState.simulationTime = 0;
-                document.getElementById('expProgress').style.display = 'none';
-                document.getElementById('expStatus').textContent = 'Idle';
-                this.addLog('info', 'Experiment reset');
-            }
-
-            addLog(level, message) {
-                const timestamp = new Date().toLocaleTimeString();
-                this.appState.logs.push({ level, message, timestamp });
-                this.updateLogsDisplay();
-            }
-
-            updateLogsDisplay() {
-                const console = document.getElementById('logsConsole');
-                const filter = document.getElementById('logFilter').value;
-
-                const filtered = filter === 'all' ? this.appState.logs :
-                    this.appState.logs.filter(l => l.level === filter);
-
-                console.innerHTML = filtered.map(l => {
-                    const cls = `log-${l.level}`;
-                    return `<div class="log-line ${cls}">[${l.timestamp}] ${l.message}</div>`;
-                }).join('');
-
-                console.scrollTop = console.scrollHeight;
-            }
-
-            clearLogs() {
-                this.appState.logs = [];
-                this.updateLogsDisplay();
-            }
-
-            downloadLogs() {
-                const content = this.appState.logs.map(l =>
-                    `[${l.timestamp}] [${l.level.toUpperCase()}] ${l.message}`
-                ).join('\n');
-
-                const blob = new Blob([content], { type: 'text/plain' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `winds-logs-${Date.now()}.log`;
-                a.click();
-            }
-
-            downloadContikiLogs() {
-                // Generate Contiki-NG format log with detailed stats
-                const lines = [
-                    '# WiNDS-Lab 6TiSCH Testbed - Contiki-NG Format Log',
-                    `# Timestamp: ${new Date().toISOString()}`,
-                    '# Format: [time] node_id: TX seqno=X | RX from=Y rssi=Z | RADIO on_time=Wms',
-                    ''
-                ];
-
-                // Add device statistics
-                this.appState.devices.forEach(device => {
-                    if (device.id === this.appState.selectedBR) return;
-
-                    const rdc = device.radioOnTime > 0 ? (device.radioOnTime / (this.appState.simulationTime || 1)) * 100 : 0;
-
-                    lines.push(`# Node ${device.id}: TX=${device.txCount} RX=${device.rxCount} RadioOnTime=${Math.round(device.radioOnTime)}ms RDC=${rdc.toFixed(2)}%`);
-                });
-
-                lines.push('');
-
-                // Add log entries
-                this.appState.logs.forEach(l => {
-                    lines.push(`[${l.timestamp}] ${l.message}`);
-                });
-
-                // Add summary
-                lines.push('');
-                lines.push('# Summary Statistics:');
-                const totalTx = Array.from(this.appState.devices.values()).reduce((s, d) => s + d.txCount, 0);
-                const totalRx = Array.from(this.appState.devices.values()).reduce((s, d) => s + d.rxCount, 0);
-                const totalRadioOn = Array.from(this.appState.devices.values()).reduce((s, d) => s + d.radioOnTime, 0);
-                lines.push(`# Total TX: ${totalTx}`);
-                lines.push(`# Total RX: ${totalRx}`);
-                lines.push(`# Total Radio On Time: ${Math.round(totalRadioOn)}ms`);
-                lines.push(`# Network Metric: PDR=${this.appState.networkMetrics.pdr}%, RDC=${this.appState.networkMetrics.rdc}%`);
-
-                const content = lines.join('\n');
-                const blob = new Blob([content], { type: 'text/plain' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `winds-lab-contiki-${Date.now()}.log`;
-                a.click();
-            }
-
-            copyLogs() {
-                const content = this.appState.logs.map(l =>
-                    `[${l.timestamp}] ${l.message}`
-                ).join('\n');
-
-                navigator.clipboard.writeText(content);
-                this.addLog('success', 'Logs copied to clipboard');
-            }
-
-            updateLogFilter() {
-                this.updateLogsDisplay();
-            }
-
-            updateMetricsDisplay() {
-                document.getElementById('metricsPDR').textContent = Math.round(this.appState.networkMetrics.pdr || 0);
-                document.getElementById('metricsRDC').textContent = Math.round(this.appState.networkMetrics.rdc || 0);
-                document.getElementById('metricsLatency').textContent = Math.round(this.appState.networkMetrics.latency || 0);
-                document.getElementById('metricsParentChanges').textContent = this.appState.networkMetrics.parentChanges || 0;
-
-                document.getElementById('overviewPDR').textContent = Math.round(this.appState.networkMetrics.pdr || 0);
-            }
-
-            updateNetworkDisplay() {
-                const metrics = this.appState.networkMetrics;
-                document.getElementById('topoJoined').textContent = metrics.joinedCount || 0;
-                document.getElementById('topoHops').textContent = metrics.maxHops || 0;
-                document.getElementById('topoAvgHops').textContent = (metrics.avgHops || 0).toFixed(1);
-                document.getElementById('topoBrChildren').textContent = metrics.brChildren || 0;
-                document.getElementById('statusDevices').textContent = `${metrics.joinedCount || 0}/40`;
-                document.getElementById('overviewJoined').textContent = metrics.joinedCount || 0;
-                document.getElementById('overviewHops').textContent = metrics.maxHops || 0;
-            }
-
-            updateMetricsChart() {
-                if (this.metricsChart) {
-                    this.metricsChart.destroy();
-                }
-
-                const metric = document.getElementById('metricsChart').value;
-                const ctx = document.getElementById('metricsCanvas').getContext('2d');
-
-                const data = this.appState.metricsTimeSeries.map(d => d[metric] || 0);
-                const labels = this.appState.metricsTimeSeries.map((d, i) => `${Math.round(d.time / 1000)}s`);
-
-                this.metricsChart = new Chart(ctx, {
-                    type: 'line',
-                    data: {
-                        labels,
-                        datasets: [{
-                            label: metric.toUpperCase(),
-                            data,
-                            borderColor: '#1B4FBF',
-                            backgroundColor: 'rgba(27, 79, 191, 0.1)',
-                            tension: 0.3,
-                            fill: true
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: { display: true }
-                        }
-                    }
-                });
-            }
-
-            exportMetricsCSV() {
-                const headers = ['Time(s)', 'PDR(%)', 'RDC(%)', 'Latency(ms)', 'ParentChanges'];
-                const rows = this.appState.metricsTimeSeries.map(d =>
-                    [d.time / 1000, d.pdr, d.rdc, d.latency, d.parentChanges].join(',')
-                );
-
-                const csv = [headers.join(','), ...rows].join('\n');
-                const blob = new Blob([csv], { type: 'text/csv' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `metrics-${Date.now()}.csv`;
-                a.click();
-            }
-
-            exportMetricsJSON() {
-                const data = {
-                    timestamp: new Date().toISOString(),
-                    networkMetrics: this.appState.networkMetrics,
-                    timeSeries: this.appState.metricsTimeSeries
-                };
-
-                const json = JSON.stringify(data, null, 2);
-                const blob = new Blob([json], { type: 'application/json' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `metrics-${Date.now()}.json`;
-                a.click();
-            }
-
-            exportTopology() {
-                const nodes = Array.from(this.appState.devices.values()).map(d => ({
-                    id: d.id,
-                    parent: d.parent,
-                    rank: d.rank,
-                    joined: d.joined
-                }));
-
-                const json = JSON.stringify({ nodes, timestamp: new Date().toISOString() }, null, 2);
-                const blob = new Blob([json], { type: 'application/json' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `topology-${Date.now()}.json`;
-                a.click();
-            }
-
-            uploadLogFile(event) {
-                const file = event.target.files[0];
-                if (!file) return;
-
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    this.addLog('info', `Uploaded log file: ${file.name}`);
-                };
-                reader.readAsText(file);
-            }
-
-            renderDeviceTable() {
-                const tbody = document.querySelector('#deviceTable tbody');
-                tbody.innerHTML = '';
-
-                this.appState.devices.forEach((device, id) => {
-                    const row = tbody.insertRow();
-                    row.innerHTML = `
-                        <td><strong>#${device.id}</strong></td>
-                        <td><code style="font-weight: 600; color: #1B4FBF;">${device.nodeId}</code></td>
-                        <td><span class="badge badge-${device.role === 'br' ? 'info' : device.role === 'relay' ? 'warning' : 'success'}">${device.role.toUpperCase()}</span></td>
-                        <td>${device.hardware}</td>
-                        <td><span class="badge badge-${device.flashStatus === 'flashed' ? 'success' : 'warning'}">${device.flashStatus}</span></td>
-                        <td><span class="badge badge-${device.joined ? 'success' : 'danger'}">${device.networkStatus}</span></td>
-                        <td>${device.etx.toFixed(2)}</td>
-                    `;
-
-                    row.style.cursor = 'pointer';
-                    row.onclick = () => this.showDevicePanel(id);
-                });
-            }
-
-            updateSelectedCount() {
-                const count = this.appState.selectedNodes.size;
-                document.getElementById('selectedCount').textContent =
-                    count > 0 ? `${count} node${count !== 1 ? 's' : ''} selected` : '';
-            }
-
-            updateBRFirmwarePreview() {
-                const hash = document.getElementById('brFirmwareSelect').value;
-                const preview = document.getElementById('brFirmwarePreview');
-
-                if (hash && this.appState.firmwareLibrary.has(hash)) {
-                    const fw = this.appState.firmwareLibrary.get(hash);
-                    preview.textContent = `✓ ${fw.name} (${fw.size}KB, SHA: ${fw.hash}...)`;
-                    preview.style.borderLeft = '3px solid #17935B';
-                } else {
-                    preview.textContent = '';
-                    preview.style.borderLeft = 'none';
-                }
-            }
-
-            updateNodeFirmwarePreview() {
-                const hash = document.getElementById('nodeFirmwareSelect').value;
-                const preview = document.getElementById('nodeFirmwarePreview');
-                const selectedCount = this.appState.selectedNodes.size;
-
-                if (hash && this.appState.firmwareLibrary.has(hash)) {
-                    const fw = this.appState.firmwareLibrary.get(hash);
-                    preview.textContent = `✓ ${fw.name} (${fw.size}KB) will be flashed to ${selectedCount} selected node${selectedCount !== 1 ? 's' : ''}`;
-                    preview.style.borderLeft = '3px solid #17935B';
-                } else {
-                    if (selectedCount > 0) {
-                        preview.textContent = `Select firmware to flash ${selectedCount} selected node${selectedCount !== 1 ? 's' : ''}`;
-                        preview.style.borderLeft = '3px solid #FFC107';
-                    } else {
-                        preview.textContent = '';
-                        preview.style.borderLeft = 'none';
-                    }
-                }
-            }
-
-            showDevicePanel(deviceId) {
-                const device = this.appState.devices.get(deviceId);
-                const panel = document.getElementById('devicePanel');
-
-                document.getElementById('devicePanelTitle').textContent = `Node ${device.id}`;
-
-                const content = `
-                    <div class="device-info-row">
-                        <span class="device-info-label">Hardware</span>
-                        <span class="device-info-value">${device.hardware}</span>
-                    </div>
-                    <div class="device-info-row">
-                        <span class="device-info-label">Status</span>
-                        <span class="device-info-value">${device.networkStatus}</span>
-                    </div>
-                    <div class="device-info-row">
-                        <span class="device-info-label">Parent</span>
-                        <span class="device-device-info-value">${device.parent || 'None'}</span>
-                    </div>
-                    <div class="device-info-row">
-                        <span class="device-info-label">Rank</span>
-                        <span class="device-info-value">${device.rank === 0xFFFF ? 'Invalid' : device.rank}</span>
-                    </div>
-                    <div class="device-info-row">
-                        <span class="device-info-label">ETX</span>
-                        <span class="device-info-value">${device.etx}</span>
-                    </div>
-                    <div class="device-info-row">
-                        <span class="device-info-label">Packets Generated</span>
-                        <span class="device-info-value">${device.generated}</span>
-                    </div>
-                    <div class="device-info-row">
-                        <span class="device-info-label">Packets Delivered</span>
-                        <span class="device-info-value">${device.delivered}</span>
-                    </div>
-                `;
-
-                document.getElementById('devicePanelContent').innerHTML = content;
-                panel.classList.add('show');
-            }
-
-            closeDevicePanel() {
-                document.getElementById('devicePanel').classList.remove('show');
-            }
-
-            async runAllTests() {
-                const results = [];
-
-                const tests = [
-                    {
-                        name: 'Test 1: Device Initialization',
-                        fn: () => this.appState.devices.size === 40
-                    },
-                    {
-                        name: 'Test 2: Firmware Upload',
-                        fn: () => this.appState.firmwareLibrary.size > 0
-                    },
-                    {
-                        name: 'Test 3: Network Formation',
-                        fn: () => this.appState.networkState !== 'idle'
-                    },
-                    {
-                        name: 'Test 4: Rank Propagation',
-                        fn: () => {
-                            const br = this.appState.devices.get(this.appState.selectedBR);
-                            return br && br.rank === 0;
-                        }
-                    },
-                    {
-                        name: 'Test 5: Parent Selection',
-                        fn: () => {
-                            const nodes = Array.from(this.appState.devices.values()).filter(d => d.joined);
-                            return nodes.some(d => d.parent !== null);
-                        }
-                    }
-                ];
-
-                for (const test of tests) {
-                    try {
-                        const passed = test.fn();
-                        results.push({ name: test.name, passed });
-                    } catch (e) {
-                        results.push({ name: test.name, passed: false, error: e.message });
-                    }
-                }
-
-                this.displayTestResults(results);
-            }
-
-            displayTestResults(results) {
-                const resultsDiv = document.getElementById('testResults');
-                resultsDiv.innerHTML = results.map(r =>
-                    `<div class="test-results test-${r.passed ? 'pass' : 'fail'}">
-                        <div class="test-name">${r.passed ? '✓' : '✗'} ${r.name}</div>
-                        ${r.error ? `<div class="test-detail">${r.error}</div>` : ''}
-                    </div>`
-                ).join('');
-            }
-
-            async initializeMap() {
-                try {
-                    const svg = document.getElementById('networkMap');
-                    if (!svg) {
-                        console.error('networkMap SVG element not found');
-                        this.map = {};
-                        return;
-                    }
-
-                    // Load map SVG content
-                    try {
-                        const response = await fetch('map-dark.svg');
-                        const svgContent = await response.text();
-                        const parser = new DOMParser();
-                        const svgDoc = parser.parseFromString(svgContent, 'image/svg+xml');
-
-                        // Insert map SVG as background layer
-                        const mapGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-                        mapGroup.setAttribute('id', 'map-background');
-                        mapGroup.setAttribute('opacity', '0.9');
-                        mapGroup.innerHTML = svgDoc.documentElement.innerHTML;
-                        svg.insertBefore(mapGroup, svg.firstChild);
-                    } catch (err) {
-                        console.warn('Campus map SVG not available:', err);
-                    }
-
-                    // Initialize topology renderer
-                    if (typeof TopologyRenderer !== 'undefined') {
-                        this.map = new TopologyRenderer('networkMap', this.appState);
-                        this.map.render();
-                    } else {
-                        console.error('TopologyRenderer not loaded');
-                        this.map = {};
-                    }
-                } catch (err) {
-                    console.error('Map initialization failed:', err);
-                    this.map = {};
-                }
-            }
-
-            updateMap() {
-                if (this.map && this.map.render) {
-                    this.map.render();
-                }
-            }
-
-            renderUI() {
-                this.renderDeviceGrid();
-                this.renderDeviceTable();
-                this.renderFirmwareTable();
-                this.updateNetworkDisplay();
-                this.updateSelectedCount();
-                this.updateBRFirmwarePreview();
-                this.updateNodeFirmwarePreview();
-                this.drawTopologyDiagram();
-            }
-
-            drawTopologyDiagram() {
-                const svg = document.getElementById('topologySvg');
-                if (!svg) return;
-
-                svg.innerHTML = '';
-
-                const nodeRadius = 35;
-                const levelSpacing = 150;
-                const startY = 50;
-
-                // Position calculations
-                const positions = {
-                    1: { x: 500, y: startY, level: 0 }, // BR
-
-                    // Level 2 Relays
-                    2: { x: 150, y: startY + levelSpacing, level: 1 },
-                    3: { x: 350, y: startY + levelSpacing, level: 1 },
-                    4: { x: 550, y: startY + levelSpacing, level: 1 },
-                    5: { x: 750, y: startY + levelSpacing, level: 1 },
-                    6: { x: 950, y: startY + levelSpacing, level: 1 },
-
-                    // Level 3 Sub-relays and leaves
-                    7: { x: 100, y: startY + levelSpacing * 2, level: 2 },
-                    8: { x: 200, y: startY + levelSpacing * 2, level: 2 },
-                    14: { x: 300, y: startY + levelSpacing * 2, level: 2 },
-                    15: { x: 400, y: startY + levelSpacing * 2, level: 2 },
-                    21: { x: 500, y: startY + levelSpacing * 2, level: 2 },
-                    22: { x: 600, y: startY + levelSpacing * 2, level: 2 },
-                    28: { x: 700, y: startY + levelSpacing * 2, level: 2 },
-                    29: { x: 800, y: startY + levelSpacing * 2, level: 2 },
-                    35: { x: 900, y: startY + levelSpacing * 2, level: 2 },
-                    36: { x: 1000, y: startY + levelSpacing * 2, level: 2 }
-                };
-
-                // Define all connections
-                const connections = [
-                    { from: 1, to: 2 }, { from: 1, to: 3 }, { from: 1, to: 4 },
-                    { from: 1, to: 5 }, { from: 1, to: 6 },
-                    { from: 2, to: 7 }, { from: 2, to: 8 }, { from: 3, to: 14 },
-                    { from: 3, to: 15 }, { from: 4, to: 21 }, { from: 4, to: 22 },
-                    { from: 5, to: 28 }, { from: 5, to: 29 }, { from: 6, to: 35 },
-                    { from: 6, to: 36 }
-                ];
-
-                // Draw connection lines
-                const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
-                const gradient = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
-                gradient.setAttribute('id', 'lineGradient');
-                gradient.setAttribute('x1', '0%');
-                gradient.setAttribute('y1', '0%');
-                gradient.setAttribute('x2', '0%');
-                gradient.setAttribute('y2', '100%');
-                const stop1 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
-                stop1.setAttribute('offset', '0%');
-                stop1.setAttribute('stop-color', '#FF9800');
-                const stop2 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
-                stop2.setAttribute('offset', '100%');
-                stop2.setAttribute('stop-color', '#4CAF50');
-                gradient.appendChild(stop1);
-                gradient.appendChild(stop2);
-                defs.appendChild(gradient);
-                svg.appendChild(defs);
-
-                connections.forEach(conn => {
-                    const fromPos = positions[conn.from];
-                    const toPos = positions[conn.to];
-                    if (!fromPos || !toPos) return;
-
-                    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-                    line.setAttribute('x1', fromPos.x);
-                    line.setAttribute('y1', fromPos.y + nodeRadius);
-                    line.setAttribute('x2', toPos.x);
-                    line.setAttribute('y2', toPos.y - nodeRadius);
-                    line.setAttribute('stroke', 'url(#lineGradient)');
-                    line.setAttribute('stroke-width', '2');
-                    line.setAttribute('opacity', '0.7');
-                    svg.appendChild(line);
-                });
-
-                // Draw nodes
-                this.appState.devices.forEach(device => {
-                    const pos = positions[device.id];
-                    if (!pos) return;
-
-                    // Draw circle
-                    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-                    circle.setAttribute('cx', pos.x);
-                    circle.setAttribute('cy', pos.y);
-                    circle.setAttribute('r', nodeRadius);
-
-                    if (device.id === 1) {
-                        circle.setAttribute('fill', '#7B2CBF');
-                        circle.setAttribute('stroke', '#5B1FA0');
-                    } else if (device.role === 'relay') {
-                        circle.setAttribute('fill', '#FF9800');
-                        circle.setAttribute('stroke', '#E67E22');
-                    } else {
-                        circle.setAttribute('fill', '#17935B');
-                        circle.setAttribute('stroke', '#0D6E42');
-                    }
-
-                    circle.setAttribute('stroke-width', '2');
-                    svg.appendChild(circle);
-
-                    // Draw node ID text
-                    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-                    text.setAttribute('x', pos.x);
-                    text.setAttribute('y', pos.y);
-                    text.setAttribute('text-anchor', 'middle');
-                    text.setAttribute('dy', '0.3em');
-                    text.setAttribute('font-weight', 'bold');
-                    text.setAttribute('font-size', '12px');
-                    text.setAttribute('fill', 'white');
-                    text.textContent = device.nodeId;
-                    svg.appendChild(text);
-
-                    // Draw ETX value below node
-                    const etxText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-                    etxText.setAttribute('x', pos.x);
-                    etxText.setAttribute('y', pos.y + nodeRadius + 20);
-                    etxText.setAttribute('text-anchor', 'middle');
-                    etxText.setAttribute('font-size', '10px');
-                    etxText.setAttribute('fill', '#333');
-                    etxText.textContent = `ETX ${device.etx.toFixed(2)}`;
-                    svg.appendChild(etxText);
-                });
-            }
-
-            updateBRFirmwarePreview() {
-                const hash = document.getElementById('brFirmwareSelect').value;
-                const preview = document.getElementById('brFirmwarePreview');
-
-                if (hash && this.appState.firmwareLibrary.has(hash)) {
-                    const fw = this.appState.firmwareLibrary.get(hash);
-                    preview.textContent = `${fw.name} (${fw.size}KB, SHA: ${fw.hash})`;
-                } else {
-                    preview.textContent = '';
-                }
-            }
-        }
-
-        /**
-         * SVG-based Topology Renderer (see js/topology-renderer.js)
-         */
-
-        // Initialize application
-        const app = new WiNDSApplication();
-    </script>
-</body>
-</html>
+    <div class="map-controls">
+      <button class="btn-icon" onclick="mapZoom(1.45)" title="Zoom in">+</button>
+      <button class="btn-icon" onclick="mapZoom(1/1.45)" title="Zoom out">−</button>
+      <button class="btn-icon" onclick="mapReset()" title="Fit all">◉</button>
+    </div>
+
+    <div class="zoom-label" id="zoomlabel">100%</div>
+
+    <div class="stats">
+      <div class="stat">Joined: <b id="stat-joined">0</b></div>
+      <div class="stat">Max Hops: <b id="stat-hops">0</b></div>
+      <div class="stat">Avg ETX: <b id="stat-etx">1.0</b></div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ===== GLOBAL STATE =====
+let sc = 2.5;  // scale (zoom)
+let tx = -400; // translate X (pan)
+let ty = -200; // translate Y (pan)
+
+const DRAG_SLOP = 4;
+let pressing = false, dragging = false, pid = null;
+let lx = 0, ly = 0;
+
+const box = document.getElementById('mapview');
+const pan = document.getElementById('pan');
+const img = document.getElementById('mapimg');
+const links = document.getElementById('links');
+const nodes = document.getElementById('nodes');
+const zoomlabel = document.getElementById('zoomlabel');
+
+// ===== NODE DATA =====
+const nodeData = {
+  1: { name: 'BR', role: 'br', x: 800, y: 700 },
+  2: { name: 'Relay 2', role: 'relay', x: 450, y: 300 },
+  3: { name: 'Relay 3', role: 'relay', x: 700, y: 250 },
+  4: { name: 'Relay 4', role: 'relay', x: 1000, y: 300 },
+  5: { name: 'Relay 5', role: 'relay', x: 400, y: 950 },
+  6: { name: 'Relay 6', role: 'relay', x: 1200, y: 1000 },
+  7: { name: 'Sensor 7', role: 'sensor', x: 420, y: 320 },
+  8: { name: 'Sensor 8', role: 'sensor', x: 480, y: 340 },
+  9: { name: 'Sensor 9', role: 'sensor', x: 440, y: 280 },
+  10: { name: 'Sensor 10', role: 'sensor', x: 460, y: 260 },
+  11: { name: 'Sensor 11', role: 'sensor', x: 400, y: 350 },
+  12: { name: 'Sensor 12', role: 'sensor', x: 500, y: 360 },
+  13: { name: 'Sensor 13', role: 'sensor', x: 520, y: 320 },
+  14: { name: 'Sensor 14', role: 'sensor', x: 680, y: 220 },
+  15: { name: 'Sensor 15', role: 'sensor', x: 720, y: 200 },
+  16: { name: 'Sensor 16', role: 'sensor', x: 650, y: 240 },
+  17: { name: 'Sensor 17', role: 'sensor', x: 750, y: 220 },
+  18: { name: 'Sensor 18', role: 'sensor', x: 700, y: 280 },
+  19: { name: 'Sensor 19', role: 'sensor', x: 740, y: 300 },
+  20: { name: 'Sensor 20', role: 'sensor', x: 660, y: 290 },
+  21: { name: 'Sensor 21', role: 'sensor', x: 980, y: 270 },
+  22: { name: 'Sensor 22', role: 'sensor', x: 1020, y: 250 },
+  23: { name: 'Sensor 23', role: 'sensor', x: 950, y: 320 },
+  24: { name: 'Sensor 24', role: 'sensor', x: 1040, y: 320 },
+  25: { name: 'Sensor 25', role: 'sensor', x: 1000, y: 360 },
+  26: { name: 'Sensor 26', role: 'sensor', x: 1050, y: 300 },
+  27: { name: 'Sensor 27', role: 'sensor', x: 970, y: 280 },
+  28: { name: 'Sensor 28', role: 'sensor', x: 380, y: 920 },
+  29: { name: 'Sensor 29', role: 'sensor', x: 420, y: 940 },
+  30: { name: 'Sensor 30', role: 'sensor', x: 400, y: 980 },
+  31: { name: 'Sensor 31', role: 'sensor', x: 440, y: 1000 },
+  32: { name: 'Sensor 32', role: 'sensor', x: 360, y: 980 },
+  33: { name: 'Sensor 33', role: 'sensor', x: 400, y: 1020 },
+  34: { name: 'Sensor 34', role: 'sensor', x: 440, y: 1040 },
+  35: { name: 'Sensor 35', role: 'sensor', x: 1180, y: 970 },
+  36: { name: 'Sensor 36', role: 'sensor', x: 1220, y: 1000 },
+  37: { name: 'Sensor 37', role: 'sensor', x: 1150, y: 1040 },
+  38: { name: 'Sensor 38', role: 'sensor', x: 1240, y: 1040 },
+  39: { name: 'Sensor 39', role: 'sensor', x: 1200, y: 1080 },
+  40: { name: 'Sensor 40', role: 'sensor', x: 1260, y: 1060 }
+};
+
+const parentChildMap = {
+  1: [2, 3, 4, 5, 6],
+  2: [7, 8, 11, 12, 13],
+  3: [14, 15, 18, 19, 20],
+  4: [21, 22, 25, 26, 27],
+  5: [28, 29, 32, 33, 34],
+  6: [35, 36, 39, 40],
+  7: [9],
+  8: [10],
+  14: [16],
+  15: [17],
+  21: [23],
+  22: [24],
+  28: [30],
+  29: [31],
+  35: [37],
+  36: [38]
+};
+
+// ===== MAP FUNCTIONS =====
+function mapZoom(f) {
+  const r = box.getBoundingClientRect();
+  const cx = r.width / 2, cy = r.height / 2;
+  const ns = Math.max(1, Math.min(9, sc * f));
+  tx = cx - (cx - tx) * (ns / sc);
+  ty = cy - (cy - ty) * (ns / sc);
+  sc = ns;
+  applyMapTransform();
+}
+
+function mapReset() {
+  sc = 2.5;
+  tx = -400;
+  ty = -200;
+  applyMapTransform();
+}
+
+function clampMap() {
+  const r = box.getBoundingClientRect();
+  const w = 1600 * sc;
+  const h = 1400 * sc;
+  tx = w >= r.width ? Math.min(0, Math.max(r.width - w, tx)) : (r.width - w) / 2;
+  ty = h >= r.height ? Math.min(0, Math.max(r.height - h, ty)) : (r.height - h) / 2;
+}
+
+function applyMapTransform() {
+  clampMap();
+  pan.style.transform = `translate(${tx}px, ${ty}px) scale(${sc})`;
+  zoomlabel.textContent = Math.round(sc * 100) + '%';
+}
+
+// ===== POINTER EVENTS =====
+box.addEventListener('pointerdown', (e) => {
+  pressing = true;
+  dragging = false;
+  pid = e.pointerId;
+  lx = e.clientX;
+  ly = e.clientY;
+});
+
+box.addEventListener('pointermove', (e) => {
+  if (!pressing) return;
+
+  if (!dragging) {
+    if (Math.abs(e.clientX - lx) + Math.abs(e.clientY - ly) < DRAG_SLOP) return;
+    dragging = true;
+    box.classList.add('drag');
+    try { box.setPointerCapture(pid); } catch (_) {}
+  }
+
+  tx += e.clientX - lx;
+  ty += e.clientY - ly;
+  lx = e.clientX;
+  ly = e.clientY;
+  applyMapTransform();
+});
+
+function endDrag(e) {
+  if (dragging) {
+    try { box.releasePointerCapture(pid); } catch (_) {}
+  }
+  pressing = false;
+  dragging = false;
+  pid = null;
+  box.classList.remove('drag');
+}
+
+box.addEventListener('pointerup', endDrag);
+box.addEventListener('pointercancel', endDrag);
+
+box.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  mapZoom(e.deltaY < 0 ? 1.14 : 1 / 1.14);
+}, { passive: false });
+
+// ===== RENDERING =====
+function drawLinks() {
+  links.innerHTML = '';
+
+  Object.entries(parentChildMap).forEach(([parentId, childIds]) => {
+    const parent = nodeData[parentId];
+    if (!parent) return;
+
+    childIds.forEach(childId => {
+      const child = nodeData[childId];
+      if (!child) return;
+
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', parent.x);
+      line.setAttribute('y1', parent.y);
+      line.setAttribute('x2', child.x);
+      line.setAttribute('y2', child.y);
+      line.setAttribute('stroke', parentId === '1' ? '#FF9800' : '#4CAF50');
+      line.setAttribute('stroke-width', parentId === '1' ? '2.5' : '1.5');
+      line.setAttribute('opacity', '0.6');
+      links.appendChild(line);
+    });
+  });
+}
+
+function drawNodes() {
+  nodes.innerHTML = '';
+
+  Object.entries(nodeData).forEach(([id, node]) => {
+    const marker = document.createElement('div');
+    marker.className = `node-marker ${node.role}`;
+    marker.style.left = node.x + 'px';
+    marker.style.top = node.y + 'px';
+    marker.dataset.id = id;
+
+    marker.innerHTML = `
+      <div class="node-circle"></div>
+      <div class="node-label">${node.name}</div>
+    `;
+
+    marker.addEventListener('click', () => {
+      console.log('Clicked:', node.name);
+    });
+
+    nodes.appendChild(marker);
+  });
+}
+
+// ===== INITIALIZATION =====
+function init() {
+  img.src = 'map-dark.svg';
+  img.onload = () => {
+    drawLinks();
+    drawNodes();
+    applyMapTransform();
+  };
+
+  // Update stats
+  document.getElementById('stat-joined').textContent = '40';
+  document.getElementById('stat-hops').textContent = '3';
+  document.getElementById('stat-etx').textContent = '1.0';
+  document.getElementById('joined').textContent = '40';
+}
+
+init();
+</script>
