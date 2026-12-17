@@ -747,28 +747,6 @@
         <!-- Overview Tab -->
         <section id="overview" class="section active">
             <h2>Platform Overview</h2>
-            <div class="metrics-grid">
-                <div class="metric-card">
-                    <div class="metric-label">Joined Nodes</div>
-                    <div class="metric-value" id="overviewJoined">0</div>
-                    <div class="metric-unit">/ 40 devices</div>
-                </div>
-                <div class="metric-card">
-                    <div class="metric-label">Network Hops</div>
-                    <div class="metric-value" id="overviewHops">0</div>
-                    <div class="metric-unit">max depth</div>
-                </div>
-                <div class="metric-card">
-                    <div class="metric-label">Link Quality</div>
-                    <div class="metric-value" id="overviewETX">1.0</div>
-                    <div class="metric-unit">avg ETX</div>
-                </div>
-                <div class="metric-card">
-                    <div class="metric-label">Packet Delivery</div>
-                    <div class="metric-value" id="overviewPDR">0</div>
-                    <div class="metric-unit">percent</div>
-                </div>
-            </div>
 
             <!-- Gateway Configuration -->
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px;">
@@ -786,15 +764,15 @@
                         </div>
                         <div>
                             <span style="color: var(--text-muted); font-weight: 600;">MAC Address:</span>
-                            <span style="margin-left: 8px; font-family: monospace; font-size: 12px;">AA:BB:CC:DD:EE:01</span>
+                            <span style="margin-left: 8px; font-family: monospace; font-size: 12px;">C0:FF:EE:00:00:01</span>
                         </div>
                         <div>
                             <span style="color: var(--text-muted); font-weight: 600;">IPv6 Address:</span>
-                            <span style="margin-left: 8px; font-family: monospace; font-size: 11px;">fd00::1</span>
+                            <span style="margin-left: 8px; font-family: monospace; font-size: 11px;">fd11:22:33::1</span>
                         </div>
                         <div>
-                            <span style="color: var(--text-muted); font-weight: 600;">Firmware:</span>
-                            <span style="margin-left: 8px;">✓ Loaded</span>
+                            <span style="color: var(--text-muted); font-weight: 600;">Device:</span>
+                            <span style="margin-left: 8px;">TI CC2652R1</span>
                         </div>
                     </div>
                 </div>
@@ -823,6 +801,37 @@
                 </div>
             </div>
 
+            <!-- CC2652R Device Info -->
+            <div class="step-box" style="background: linear-gradient(135deg, rgba(123, 44, 191, 0.05) 0%, rgba(123, 44, 191, 0.02) 100%); border-left: 5px solid #7B2CBF; margin-bottom: 24px;">
+                <div class="step-title">🔧 TI CC2652R1 Device Details</div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; font-size: 13px;">
+                    <div>
+                        <span style="color: var(--text-muted); font-weight: 600; display: block; margin-bottom: 4px;">Microcontroller</span>
+                        <span style="color: var(--text);">ARM Cortex-M4F @ 48 MHz</span>
+                    </div>
+                    <div>
+                        <span style="color: var(--text-muted); font-weight: 600; display: block; margin-bottom: 4px;">Radio</span>
+                        <span style="color: var(--text);">IEEE 802.15.4 2.4 GHz</span>
+                    </div>
+                    <div>
+                        <span style="color: var(--text-muted); font-weight: 600; display: block; margin-bottom: 4px;">Memory</span>
+                        <span style="color: var(--text);">256 KB RAM, 512 KB Flash</span>
+                    </div>
+                    <div>
+                        <span style="color: var(--text-muted); font-weight: 600; display: block; margin-bottom: 4px;">Protocol Stack</span>
+                        <span style="color: var(--text);">6TiSCH / 6LoWPAN</span>
+                    </div>
+                    <div>
+                        <span style="color: var(--text-muted); font-weight: 600; display: block; margin-bottom: 4px;">TX Power</span>
+                        <span style="color: var(--text);">+5 dBm (3.16 mW)</span>
+                    </div>
+                    <div>
+                        <span style="color: var(--text-muted); font-weight: 600; display: block; margin-bottom: 4px;">Sensitivity</span>
+                        <span style="color: var(--text);">-100 dBm @ 250 kbps</span>
+                    </div>
+                </div>
+            </div>
+
             <!-- Connected Devices Table -->
             <div class="step-box">
                 <div class="step-title">📱 Connected Devices</div>
@@ -841,17 +850,6 @@
                         <tbody></tbody>
                     </table>
                 </div>
-            </div>
-
-            <div class="step-box" style="margin-top: 16px;">
-                <div class="step-title">Quick Start</div>
-                <p style="margin-bottom: 16px; font-size: 14px;">
-                    1. All 40 nodes are configured and ready<br>
-                    2. Navigate to Device Management to update firmware<br>
-                    3. Use Topology tab to visualize network<br>
-                    4. Begin experiments in Experiments tab
-                </p>
-                <button class="btn-primary" onclick="app.showTab('devices')">Device Management</button>
             </div>
         </section>
 
@@ -2477,8 +2475,8 @@
                     const row = tbody.insertRow();
                     const statusBadge = device.joined ? '● Online' : '● Offline';
                     const statusColor = device.joined ? '#17935B' : '#E74C3C';
-                    const macAddr = `AA:BB:CC:DD:EE:${String(device.id).padStart(2, '0')}`;
-                    const ipAddr = `fd00::${device.id}`;
+                    const macAddr = `C0:FF:EE:00:${String(Math.floor(device.id / 256)).padStart(2, '0')}:${String(device.id % 256).padStart(2, '0')}`;
+                    const ipAddr = `fd11:22:33::${device.id}`;
 
                     row.innerHTML = `
                         <td style="padding: 12px; font-size: 13px;">
