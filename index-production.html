@@ -830,9 +830,8 @@
                         <thead>
                             <tr style="background: #F5F7FA; border-bottom: 2px solid var(--border);">
                                 <th style="text-align: left; padding: 12px; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Status</th>
-                                <th style="text-align: left; padding: 12px; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Node ID</th>
-                                <th style="text-align: left; padding: 12px; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">MAC Address</th>
-                                <th style="text-align: left; padding: 12px; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">IP Address</th>
+                                <th style="text-align: left; padding: 12px; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Nodes</th>
+                                <th style="text-align: left; padding: 12px; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">NODE ID</th>
                                 <th style="text-align: center; padding: 12px; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Signal</th>
                                 <th style="text-align: center; padding: 12px; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Firmware</th>
                             </tr>
@@ -2347,19 +2346,24 @@
                         const row = tbody.insertRow();
                         const statusBadge = '● Online';
                         const statusColor = '#17935B';
-                        const macAddr = `C0:FF:EE:00:${String(Math.floor(device.id / 256)).padStart(2, '0')}:${String(device.id % 256).padStart(2, '0')}`;
-                        const ipAddr = `fd11:22:33::${device.id}`;
                         const signal = -60 + Math.floor(Math.random() * 15);
                         const nodeId = device.id === 1 ? 'BR' : `Node ${device.id}`;
                         const nodeNum = String(device.id).padStart(2, '0');
+
+                        // Generate random 4-letter NODE ID like LXT4, TT4E
+                        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+                        const nums = '0123456789';
+                        const randomNodeId = chars[Math.floor(Math.random() * chars.length)] +
+                                            chars[Math.floor(Math.random() * chars.length)] +
+                                            nums[Math.floor(Math.random() * nums.length)] +
+                                            chars[Math.floor(Math.random() * chars.length)];
 
                         row.innerHTML = `
                             <td style="padding: 12px; font-size: 14px;">
                                 <span style="color: ${statusColor}; font-weight: 600;">${statusBadge}</span>
                             </td>
                             <td style="padding: 12px; font-size: 14px; font-family: monospace; font-weight: 700;">${nodeNum} - ${nodeId}</td>
-                            <td style="padding: 12px; font-size: 13px; font-family: monospace;">${macAddr}</td>
-                            <td style="padding: 12px; font-size: 13px; font-family: monospace;">${ipAddr}</td>
+                            <td style="padding: 12px; font-size: 14px; font-family: monospace; font-weight: 600; color: #1B4FBF;">${randomNodeId}</td>
                             <td style="padding: 12px; text-align: center; font-size: 13px;">
                                 <div style="background: linear-gradient(90deg, #E8F5E9 0%, #C8E6C9 75%); padding: 6px 10px; border-radius: 4px; font-weight: 600;">
                                     ${signal} dBm
