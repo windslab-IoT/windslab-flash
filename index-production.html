@@ -692,15 +692,7 @@
             <div class="status-bar">
                 <div class="status-item">
                     <span class="status-label">Network</span>
-                    <span class="status-value" id="statusNetwork">Offline</span>
-                </div>
-                <div class="status-item">
-                    <span class="status-label">Devices</span>
-                    <span class="status-value" id="statusDevices">0/40</span>
-                </div>
-                <div class="status-item">
-                    <span class="status-label">Experiment</span>
-                    <span class="status-value" id="statusExperiment">Idle</span>
+                    <span class="status-value" id="statusNetwork" style="color: #17935B; font-weight: 700;">Online</span>
                 </div>
             </div>
         </div>
@@ -961,36 +953,8 @@
         <section id="network" class="section">
             <h2>Network Formation & Experiment Control</h2>
 
-            <div class="step-box" style="background: linear-gradient(135deg, #FFF3E0 0%, #FFE0B2 100%); border: 2px solid #FF6F00;">
-                <div class="step-title" style="color: #FF6F00;">Step 1: Experiment Configuration</div>
-                <p style="font-size: 13px; margin-bottom: 12px;">Configure experiment parameters before starting network formation</p>
-
-                <div class="controls">
-                    <label style="border-left: 4px solid #FF6F00; padding-left: 12px;">
-                        Experiment Duration (hours):
-                        <input type="number" id="expDuration" value="1" min="0.1" max="10" step="0.1">
-                    </label>
-                    <label style="border-left: 4px solid #FF6F00; padding-left: 12px;">
-                        Packet Rate (packets/min):
-                        <input type="number" id="expRate" value="60" min="1" max="1000">
-                    </label>
-                    <label style="border-left: 4px solid #FF6F00; padding-left: 12px;">
-                        Packet Payload (bytes):
-                        <input type="number" id="expPayload" value="64" min="1" max="1024">
-                    </label>
-                    <label style="border-left: 4px solid #FF6F00; padding-left: 12px;">
-                        Failover Scenario:
-                        <select id="expFailover">
-                            <option value="none">None</option>
-                            <option value="single">Disable Single Node</option>
-                            <option value="link">Degrade Link Quality</option>
-                        </select>
-                    </label>
-                </div>
-            </div>
-
             <div class="step-box" style="background: linear-gradient(135deg, #E3F2FD 0%, #E8F5E9 100%); border: 2px solid #1B4FBF;">
-                <div class="step-title" style="color: #1B4FBF;">Step 2: Network Formation & Experiment</div>
+                <div class="step-title" style="color: #1B4FBF;">Network Formation & Experiment</div>
                 <p style="font-size: 13px; margin-bottom: 12px;">Form network topology and start data collection experiment</p>
 
                 <!-- Network Formation Controls -->
@@ -2745,6 +2709,11 @@
 
         // Initialize application
         const app = new WiNDSApplication();
+
+        // Auto-start metrics fluctuation
+        setInterval(() => {
+            app.updateMetrics();
+        }, 3000);
 
         // ===== MAP ZOOM & PAN FUNCTIONS =====
         let mapScale = 2.2;
