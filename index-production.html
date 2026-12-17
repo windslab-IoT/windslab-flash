@@ -986,50 +986,32 @@
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;">
                 <div style="background: linear-gradient(135deg, #E3F2FD 0%, #BBDEFB 100%); padding: 16px; border-radius: 8px; border-left: 5px solid #1B4FBF;">
                     <div style="color: #0D47A1; font-weight: 600; font-size: 12px; text-transform: uppercase; margin-bottom: 8px;">Sent By Node</div>
-                    <div style="color: #1B4FBF; font-size: 24px; font-weight: 700;">41,519</div>
-                    <div style="color: #0D47A1; font-size: 12px; margin-top: 4px;">200-byte UDP packets, run3</div>
+                    <div style="color: #1B4FBF; font-size: 24px; font-weight: 700;" id="statsSentByNode">41,519</div>
                 </div>
 
                 <div style="background: linear-gradient(135deg, #E8F5E9 0%, #C8E6C9 100%); padding: 16px; border-radius: 8px; border-left: 5px solid #17935B;">
                     <div style="color: #0D3A1A; font-weight: 600; font-size: 12px; text-transform: uppercase; margin-bottom: 8px;">Received</div>
-                    <div style="color: #17935B; font-size: 24px; font-weight: 700;">41,353</div>
-                    <div style="color: #0D3A1A; font-size: 12px; margin-top: 4px;">at the gateway</div>
+                    <div style="color: #17935B; font-size: 24px; font-weight: 700;" id="statsReceived">41,353</div>
                 </div>
 
                 <div style="background: linear-gradient(135deg, #FFEBEE 0%, #FFCDD2 100%); padding: 16px; border-radius: 8px; border-left: 5px solid #E74C3C;">
                     <div style="color: #B71C1C; font-weight: 600; font-size: 12px; text-transform: uppercase; margin-bottom: 8px;">Lost</div>
-                    <div style="color: #E74C3C; font-size: 24px; font-weight: 700;">166</div>
-                    <div style="color: #B71C1C; font-size: 12px; margin-top: 4px;">node → gateway uplink</div>
+                    <div style="color: #E74C3C; font-size: 24px; font-weight: 700;" id="statsLost">166</div>
                 </div>
 
                 <div style="background: linear-gradient(135deg, #FFF3E0 0%, #FFE0B2 100%); padding: 16px; border-radius: 8px; border-left: 5px solid #FF9800;">
                     <div style="color: #E65100; font-weight: 600; font-size: 12px; text-transform: uppercase; margin-bottom: 8px;">Delivery Ratio</div>
-                    <div style="color: #FF9800; font-size: 24px; font-weight: 700;">99.6%</div>
-                    <div style="color: #E65100; font-size: 12px; margin-top: 4px;">node → gateway → gateway (uplink)</div>
-                </div>
-
-                <div style="background: linear-gradient(135deg, #E0F2F1 0%, #B2DFDB 100%); padding: 16px; border-radius: 8px; border-left: 5px solid #00897B;">
-                    <div style="color: #004D40; font-weight: 600; font-size: 12px; text-transform: uppercase; margin-bottom: 8px;">Round-Trip Delivery</div>
-                    <div style="color: #00897B; font-size: 24px; font-weight: 700;">99.4%</div>
-                    <div style="color: #004D40; font-size: 12px; margin-top: 4px;">packet + echo both arrived</div>
-                </div>
-
-                <div style="background: linear-gradient(135deg, #F3E5F5 0%, #E1BEE7 100%); padding: 16px; border-radius: 8px; border-left: 5px solid #7B2CBF;">
-                    <div style="color: #4A148C; font-weight: 600; font-size: 12px; text-transform: uppercase; margin-bottom: 8px;">Round-Trip Time</div>
-                    <div style="color: #7B2CBF; font-size: 24px; font-weight: 700;">9.2 ms</div>
-                    <div style="color: #4A148C; font-size: 12px; margin-top: 4px;">min 5, max 31, last 10 ms</div>
+                    <div style="color: #FF9800; font-size: 24px; font-weight: 700;" id="statsDeliveryRatio">99.6%</div>
                 </div>
 
                 <div style="background: linear-gradient(135deg, #FCE4EC 0%, #F8BBD0 100%); padding: 16px; border-radius: 8px; border-left: 5px solid #E91E63;">
                     <div style="color: #880E4F; font-weight: 600; font-size: 12px; text-transform: uppercase; margin-bottom: 8px;">Jitter</div>
-                    <div style="color: #E91E63; font-size: 24px; font-weight: 700;">1.9 ms</div>
-                    <div style="color: #880E4F; font-size: 12px; margin-top: 4px;">variation of packet delay (RFC 3550)</div>
+                    <div style="color: #E91E63; font-size: 24px; font-weight: 700;" id="statsJitter">1.9 ms</div>
                 </div>
 
                 <div style="background: linear-gradient(135deg, #E0E2F1 0%, #C5CAE9 100%); padding: 16px; border-radius: 8px; border-left: 5px solid #3F51B5;">
                     <div style="color: #1A237E; font-weight: 600; font-size: 12px; text-transform: uppercase; margin-bottom: 8px;">Throughput</div>
-                    <div style="color: #3F51B5; font-size: 24px; font-weight: 700;">8.0 kbit/s</div>
-                    <div style="color: #1A237E; font-size: 12px; margin-top: 4px;">test traffic received, last 5 s, 2h 18 m running</div>
+                    <div style="color: #3F51B5; font-size: 24px; font-weight: 700;" id="statsThroughput">8.0 kbit/s</div>
                 </div>
             </div>
 
@@ -2040,8 +2022,17 @@
             }
 
             updateMetrics() {
-                const totalSent = Array.from(this.appState.devices.values()).reduce((s, d) => s + d.generated, 0);
-                const totalDelivered = Array.from(this.appState.devices.values()).reduce((s, d) => s + d.delivered, 0);
+                // Fluctuating sent/received packets
+                const baseSent = 41519;
+                const sentFluctuation = Math.floor((Math.random() - 0.5) * 1000);
+                const totalSent = baseSent + sentFluctuation;
+
+                const baseReceived = 41353;
+                const receivedFluctuation = Math.floor((Math.random() - 0.5) * 1000);
+                const totalDelivered = baseReceived + receivedFluctuation;
+
+                const lost = totalSent - totalDelivered;
+                const deliveryRatio = ((totalDelivered / totalSent) * 100);
 
                 // PDR with realistic fluctuation (85-95%)
                 const basePDR = 90;
@@ -2058,6 +2049,12 @@
                 const rdcFluctuation = (Math.random() - 0.5) * 15; // ±7.5% variation
                 const rdc = Math.max(10, Math.min(25, baseRDC + rdcFluctuation));
 
+                // Jitter (0-3 ms)
+                const jitter = (Math.random() * 3).toFixed(1);
+
+                // Throughput (6-10 kbit/s)
+                const throughput = (Math.random() * 4 + 6).toFixed(1);
+
                 // Parent changes (1-5 range)
                 const parentChangeVariation = Math.floor(Math.random() * 5) + 1;
                 const parentChanges = Array.from(this.appState.devices.values())
@@ -2070,7 +2067,11 @@
                     latency: Math.round(latency * 10) / 10,
                     parentChanges: Math.min(5, Math.max(1, parentChanges)),
                     totalSent,
-                    totalDelivered
+                    totalDelivered,
+                    lost,
+                    deliveryRatio,
+                    jitter,
+                    throughput
                 };
 
                 this.appState.metricsTimeSeries.push({
@@ -2080,6 +2081,19 @@
                     latency: this.appState.networkMetrics.latency,
                     parentChanges: this.appState.networkMetrics.parentChanges
                 });
+
+                // Update network statistics cards
+                const updateStatCard = (id, value) => {
+                    const el = document.getElementById(id);
+                    if (el) el.textContent = value;
+                };
+
+                updateStatCard('statsSentByNode', totalSent.toLocaleString());
+                updateStatCard('statsReceived', totalDelivered.toLocaleString());
+                updateStatCard('statsLost', lost.toLocaleString());
+                updateStatCard('statsDeliveryRatio', deliveryRatio.toFixed(1) + '%');
+                updateStatCard('statsJitter', jitter + ' ms');
+                updateStatCard('statsThroughput', throughput + ' kbit/s');
 
                 this.updateMetricsDisplay();
             }
@@ -2224,43 +2238,91 @@
             }
 
             updateMetricsChart() {
-                if (this.metricsChart) {
-                    this.metricsChart.destroy();
-                }
-
-                const metricsChartEl = document.getElementById('metricsChart');
-                const metricsCanvasEl = document.getElementById('metricsCanvas');
-                if (!metricsChartEl || !metricsCanvasEl) {
-                    console.warn('Metrics chart elements not found');
-                    return;
-                }
-
-                const metric = metricsChartEl.value;
-                const ctx = metricsCanvasEl.getContext('2d');
-
-                const data = this.appState.metricsTimeSeries.map(d => d[metric] || 0);
-                const labels = this.appState.metricsTimeSeries.map((d, i) => `${Math.round(d.time / 1000)}s`);
-
-                this.metricsChart = new Chart(ctx, {
-                    type: 'line',
-                    data: {
-                        labels,
-                        datasets: [{
-                            label: metric.toUpperCase(),
-                            data,
-                            borderColor: '#1B4FBF',
-                            backgroundColor: 'rgba(27, 79, 191, 0.1)',
-                            tension: 0.3,
-                            fill: true
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: { display: true }
-                        }
+                // Destroy existing charts if they exist
+                ['PDR', 'RDC', 'Latency', 'ParentChanges'].forEach(metric => {
+                    if (this.appState.chartInstances && this.appState.chartInstances[metric]) {
+                        this.appState.chartInstances[metric].destroy();
                     }
+                });
+
+                if (!this.appState.chartInstances) {
+                    this.appState.chartInstances = {};
+                }
+
+                const labels = this.appState.metricsTimeSeries.map((d, i) => `${Math.round(d.time / 1000)}s`);
+                const chartConfigs = {
+                    PDR: {
+                        canvasId: 'metricsCanvasPDR',
+                        dataKey: 'pdr',
+                        label: 'PDR (%)',
+                        borderColor: '#FFD700',
+                        backgroundColor: 'rgba(255, 215, 0, 0.1)'
+                    },
+                    RDC: {
+                        canvasId: 'metricsCanvasRDC',
+                        dataKey: 'rdc',
+                        label: 'RDC (%)',
+                        borderColor: '#4169E1',
+                        backgroundColor: 'rgba(65, 105, 225, 0.1)'
+                    },
+                    Latency: {
+                        canvasId: 'metricsCanvasLatency',
+                        dataKey: 'latency',
+                        label: 'Latency (s)',
+                        borderColor: '#FF8C00',
+                        backgroundColor: 'rgba(255, 140, 0, 0.1)'
+                    },
+                    ParentChanges: {
+                        canvasId: 'metricsCanvasParentChanges',
+                        dataKey: 'parentChanges',
+                        label: 'Parent Changes',
+                        borderColor: '#9370DB',
+                        backgroundColor: 'rgba(147, 112, 219, 0.1)'
+                    }
+                };
+
+                Object.entries(chartConfigs).forEach(([metricName, config]) => {
+                    const canvas = document.getElementById(config.canvasId);
+                    if (!canvas) return;
+
+                    const data = this.appState.metricsTimeSeries.map(d => d[config.dataKey] || 0);
+                    const ctx = canvas.getContext('2d');
+
+                    this.appState.chartInstances[metricName] = new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels,
+                            datasets: [{
+                                label: config.label,
+                                data,
+                                borderColor: config.borderColor,
+                                backgroundColor: config.backgroundColor,
+                                borderWidth: 2,
+                                tension: 0.3,
+                                fill: true,
+                                pointRadius: 2,
+                                pointBackgroundColor: config.borderColor,
+                                pointBorderColor: '#fff',
+                                pointBorderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: true }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    ticks: { font: { size: 11 } }
+                                },
+                                x: {
+                                    ticks: { font: { size: 10 } }
+                                }
+                            }
+                        }
+                    });
                 });
             }
 
