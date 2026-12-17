@@ -951,26 +951,6 @@
             </div>
 
             <div class="step-box">
-                <div class="step-title">IIT ISM Campus Map with Network Topology</div>
-                <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Network nodes distributed across campus. Use controls to zoom and explore.</p>
-                <div class="map-container" style="box-shadow: 0 8px 24px rgba(0,0,0,0.12); border-radius: 12px; overflow: hidden;">
-                    <div class="map-controls" style="background: rgba(255,255,255,0.95); border-radius: 0 0 0 0;">
-                        <button class="map-control-btn" id="zoomInBtn" title="Zoom In" style="background: #1B4FBF; color: white; border: none; cursor: pointer; padding: 8px 12px; font-weight: bold; border-radius: 4px;">+</button>
-                        <button class="map-control-btn" id="zoomOutBtn" title="Zoom Out" style="background: #7B2CBF; color: white; border: none; cursor: pointer; padding: 8px 12px; font-weight: bold; border-radius: 4px;">−</button>
-                        <button class="map-control-btn" id="fitAllBtn" title="Fit All" style="background: #17935B; color: white; border: none; cursor: pointer; padding: 8px 12px; font-weight: bold; border-radius: 4px;">◉</button>
-                    </div>
-                    <svg id="networkMap" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1400" style="display: block; width: 100%; height: 600px; background: #0a0e1a;"></svg>
-                </div>
-                <div style="margin-top: 12px; padding: 12px; background: #F5F9FF; border-left: 4px solid #1B4FBF; border-radius: 4px;">
-                    <p style="font-size: 12px; margin: 0; line-height: 1.6;">
-                        <span style="color: #7B2CBF; font-weight: 600;">● BR (Node 1)</span> - Border Router<br>
-                        <span style="color: #17935B; font-weight: 600;">● Joined Nodes</span> - Network Members<br>
-                        <span style="color: #FFA500; font-weight: 600;">● Experiment Active</span> - Transmitting
-                    </p>
-                </div>
-            </div>
-
-            <div class="step-box">
                 <div class="step-title">Network Topology Metrics</div>
                 <div class="metrics-grid">
                     <div class="metric-card">
@@ -989,6 +969,26 @@
                         <div class="metric-label">BR Children</div>
                         <div class="metric-value" id="topoBrChildren">0</div>
                     </div>
+                </div>
+            </div>
+
+            <div class="step-box">
+                <div class="step-title">IIT ISM Campus Map with Network Topology</div>
+                <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Network nodes distributed across campus. Use controls to zoom and explore.</p>
+                <div class="map-container" style="box-shadow: 0 8px 24px rgba(0,0,0,0.12); border-radius: 12px; overflow: hidden;">
+                    <div class="map-controls" style="background: rgba(255,255,255,0.95); border-radius: 0 0 0 0;">
+                        <button class="map-control-btn" id="zoomInBtn" title="Zoom In" style="background: #1B4FBF; color: white; border: none; cursor: pointer; padding: 8px 12px; font-weight: bold; border-radius: 4px;">+</button>
+                        <button class="map-control-btn" id="zoomOutBtn" title="Zoom Out" style="background: #7B2CBF; color: white; border: none; cursor: pointer; padding: 8px 12px; font-weight: bold; border-radius: 4px;">−</button>
+                        <button class="map-control-btn" id="fitAllBtn" title="Fit All" style="background: #17935B; color: white; border: none; cursor: pointer; padding: 8px 12px; font-weight: bold; border-radius: 4px;">◉</button>
+                    </div>
+                    <svg id="networkMap" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1400" style="display: block; width: 100%; height: 600px; background: #0a0e1a;"></svg>
+                </div>
+                <div style="margin-top: 12px; padding: 12px; background: #F5F9FF; border-left: 4px solid #1B4FBF; border-radius: 4px;">
+                    <p style="font-size: 12px; margin: 0; line-height: 1.6;">
+                        <span style="color: #7B2CBF; font-weight: 600;">● BR (Node 1)</span> - Border Router<br>
+                        <span style="color: #17935B; font-weight: 600;">● Joined Nodes</span> - Network Members<br>
+                        <span style="color: #FFA500; font-weight: 600;">● Experiment Active</span> - Transmitting
+                    </p>
                 </div>
             </div>
 
