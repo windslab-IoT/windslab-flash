@@ -65,30 +65,15 @@ Chrome, Firefox, Safari, Edge (latest versions) + mobile browsers
 
 ## 📊 Metrics Explained
 
-| Metric | Range | Description |
-|--------|-------|-------------|
-| **PDR** | 85-95% | Packet Delivery Ratio — packets reaching destination |
-| **RDC** | 10-25% | Radio Duty Cycle — radio on-time percentage |
-| **Latency** | 10-20s | End-to-end packet delay |
-| **Parent Changes** | 1-5 | RPL topology changes per window |
+| Metric  | Description |
+|--------|-------------|
+| **PDR** | Packet Delivery Ratio — packets reaching destination |
+| **RDC** | Radio Duty Cycle — radio on-time percentage |
+| **Latency** | End-to-end packet delay |
+| **Parent Changes** | RPL topology changes per window |
 
 ---
 
-## 📄 Version History
-
-**v2.1** — 2026-12-18
-- Fluctuating statistics cards (Sent, Received, Lost, Delivery Ratio)
-- 2x2 metrics chart grid with all 4 metrics displayed simultaneously
-- Dynamic chart updates every 3 seconds
-- Color-coded metrics (Yellow PDR, Blue RDC, Orange Latency, Purple Parent Changes)
-- Network statistics cards with real-time values
-- Comprehensive null-safety checks
-
-**Previous Versions**
-- v2.0: Removed Live Logs tab, improved table structure, font size increases
-- v1.0: Initial professional dashboard redesign
-
----
 
 **Live Demo:** https://windslab-iot.github.io/windslab-flash/index-production.html  
 **GitHub:** https://github.com/windslab-IoT/6TiSCH-Testbed  
