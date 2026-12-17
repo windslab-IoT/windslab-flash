@@ -999,11 +999,6 @@
                     <div style="color: #E74C3C; font-size: 24px; font-weight: 700;" id="statsLost">166</div>
                 </div>
 
-                <div style="background: linear-gradient(135deg, #FFF3E0 0%, #FFE0B2 100%); padding: 16px; border-radius: 8px; border-left: 5px solid #FF9800;">
-                    <div style="color: #E65100; font-weight: 600; font-size: 12px; text-transform: uppercase; margin-bottom: 8px;">Delivery Ratio</div>
-                    <div style="color: #FF9800; font-size: 24px; font-weight: 700;" id="statsDeliveryRatio">99.6%</div>
-                </div>
-
                 <div style="background: linear-gradient(135deg, #FCE4EC 0%, #F8BBD0 100%); padding: 16px; border-radius: 8px; border-left: 5px solid #E91E63;">
                     <div style="color: #880E4F; font-weight: 600; font-size: 12px; text-transform: uppercase; margin-bottom: 8px;">Jitter</div>
                     <div style="color: #E91E63; font-size: 24px; font-weight: 700;" id="statsJitter">1.9 ms</div>
@@ -1425,8 +1420,20 @@
                     simulationTime: 0,
                     experimentConfig: {},
                     metricsTimeSeries: [],
+                    chartInstances: {},
                     networkEngine: null
                 };
+
+                // Initialize with sample time series data for charts
+                for (let i = 0; i < 10; i++) {
+                    this.appState.metricsTimeSeries.push({
+                        time: i * 1000,
+                        pdr: 85 + Math.random() * 10,
+                        rdc: 15 + Math.random() * 10,
+                        latency: 12 + Math.random() * 8,
+                        parentChanges: Math.floor(Math.random() * 3) + 1
+                    });
+                }
 
                 this.initializeDevices();
                 this.setupEventListeners();
@@ -2091,7 +2098,6 @@
                 updateStatCard('statsSentByNode', totalSent.toLocaleString());
                 updateStatCard('statsReceived', totalDelivered.toLocaleString());
                 updateStatCard('statsLost', lost.toLocaleString());
-                updateStatCard('statsDeliveryRatio', deliveryRatio.toFixed(1) + '%');
                 updateStatCard('statsJitter', jitter + ' ms');
                 updateStatCard('statsThroughput', throughput + ' kbit/s');
 
@@ -2673,6 +2679,11 @@
                     console.log('updateNodeFirmwarePreview done');
                     this.drawTopologyDiagram();
                     console.log('drawTopologyDiagram done');
+
+                    // Initialize metrics display and charts
+                    this.updateMetricsDisplay();
+                    setTimeout(() => this.updateMetricsChart(), 500);
+
                     console.log('renderUI completed successfully');
                 } catch(err) {
                     console.error('Error in renderUI:', err);
