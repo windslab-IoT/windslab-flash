@@ -2701,16 +2701,16 @@
                 console.log('Drawing topology diagram');
                 svg.innerHTML = '';
 
-                const nodeRadius = 20;
-                const levelSpacing = 120;
-                const startY = 30;
+                const nodeRadius = 18;
+                const levelSpacing = 140;
+                const startY = 40;
                 const svgWidth = 1100;
 
                 // Build hierarchy for all 40 devices
-                // Level 0: BR (1)
-                // Level 1: Relays (2-6)
-                // Level 2: Sub-relays (7-13)
-                // Level 3: Leaf sensors (14-40)
+                // Level 0: BR (1) - White
+                // Level 1: Relays (2-6) - Orange
+                // Level 2: Sub-relays (7-13) - Green
+                // Level 3: Leaf sensors (14-40) - Purple
 
                 const positions = {};
 
@@ -2719,42 +2719,35 @@
 
                 // Level 1: 5 Relays spread across
                 const relays = [2, 3, 4, 5, 6];
-                const relaySpacing = svgWidth / 6;
+                const relaySpacing = svgWidth / 7;
                 relays.forEach((id, idx) => {
                     positions[id] = {
-                        x: relaySpacing * (idx + 1),
+                        x: relaySpacing * (idx + 1.5),
                         y: startY + levelSpacing,
                         level: 1
                     };
                 });
 
-                // Level 2: Sub-relays (7-13) - 7 nodes distributed under relays
+                // Level 2: Sub-relays (7-13) - 7 nodes distributed better
                 const subRelays = [7, 8, 9, 10, 11, 12, 13];
+                const subSpacing = svgWidth / 9;
                 subRelays.forEach((id, idx) => {
-                    const parentRelay = relays[idx % 5];
-                    const parentX = positions[parentRelay].x;
-                    const offset = (idx % 2 === 0) ? -40 : 40;
                     positions[id] = {
-                        x: parentX + offset,
+                        x: subSpacing * (idx + 1.5),
                         y: startY + levelSpacing * 2,
                         level: 2
                     };
                 });
 
-                // Level 3: Leaf sensors (14-40) - 27 nodes
+                // Level 3: Leaf sensors (14-40) - 27 nodes spread across
                 const leafSensors = Array.from({length: 27}, (_, i) => i + 14);
+                const leafSpacing = svgWidth / 28;
                 leafSensors.forEach((id, idx) => {
-                    const subRelayIdx = idx % 7;
-                    const subRelay = subRelays[subRelayIdx];
-                    const subX = positions[subRelay].x;
-                    const colsPerSubRelay = Math.ceil(27 / 7);
-                    const col = Math.floor(idx / 7);
-                    const row = idx % colsPerSubRelay;
-                    const xOffset = (col - 1.5) * 35;
-                    const yOffset = (row - colsPerSubRelay / 2) * 25;
+                    const row = Math.floor(idx / 14);
+                    const col = idx % 14;
                     positions[id] = {
-                        x: subX + xOffset,
-                        y: startY + levelSpacing * 3 + yOffset,
+                        x: leafSpacing * (col + 1),
+                        y: startY + levelSpacing * 3 + (row * 50),
                         level: 3
                     };
                 });
@@ -2822,15 +2815,23 @@
                     circle.setAttribute('cy', pos.y);
                     circle.setAttribute('r', nodeRadius);
 
-                    if (device.id === 1) {
-                        circle.setAttribute('fill', '#7B2CBF');
-                        circle.setAttribute('stroke', '#5B1FA0');
-                    } else if (device.role === 'relay') {
+                    // Color by level
+                    if (pos.level === 0) {
+                        // Level 0: BR - White
+                        circle.setAttribute('fill', '#FFFFFF');
+                        circle.setAttribute('stroke', '#E0E0E0');
+                    } else if (pos.level === 1) {
+                        // Level 1: Relays - Orange
                         circle.setAttribute('fill', '#FF9800');
                         circle.setAttribute('stroke', '#E67E22');
-                    } else {
-                        circle.setAttribute('fill', '#17935B');
-                        circle.setAttribute('stroke', '#0D6E42');
+                    } else if (pos.level === 2) {
+                        // Level 2: Sub-relays - Green
+                        circle.setAttribute('fill', '#4CAF50');
+                        circle.setAttribute('stroke', '#388E3C');
+                    } else if (pos.level === 3) {
+                        // Level 3: Sensors - Purple
+                        circle.setAttribute('fill', '#9C27B0');
+                        circle.setAttribute('stroke', '#7B1FA2');
                     }
 
                     circle.setAttribute('stroke-width', '2');
