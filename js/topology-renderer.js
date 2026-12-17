@@ -117,10 +117,15 @@ class TopologyRenderer {
         // Set viewport to match campus
         this.updateViewport();
 
-        // Initial state: Show full campus, perfectly centered, no blank space
-        this.zoom = 1.0;
-        this.panX = 0;
-        this.panY = 0;
+        // Initial state: Fixed zoom showing campus detail like reference implementation
+        // Start at 2.5x zoom to show building labels and network relays clearly
+        this.defaultZoom = 2.5;
+        this.defaultPanX = -400;
+        this.defaultPanY = -200;
+
+        this.zoom = this.defaultZoom;
+        this.panX = this.defaultPanX;
+        this.panY = this.defaultPanY;
         this.updateTransform();
     }
 
@@ -487,18 +492,19 @@ class TopologyRenderer {
     }
 
     fitAll() {
-        this.smoothZoomTo(1.0, this.svg.clientWidth / 2, this.svg.clientHeight / 2);
+        // Reset to default detail zoom level (not full 1.0 view)
+        this.smoothZoomTo(this.defaultZoom, this.svg.clientWidth / 2, this.svg.clientHeight / 2);
         const startTime = Date.now();
         const animate = () => {
             const elapsed = Date.now() - startTime;
             if (elapsed < 300) {
-                this.panX = 0;
-                this.panY = 0;
+                this.panX = this.defaultPanX;
+                this.panY = this.defaultPanY;
                 this.updateTransform();
                 requestAnimationFrame(animate);
             } else {
-                this.panX = 0;
-                this.panY = 0;
+                this.panX = this.defaultPanX;
+                this.panY = this.defaultPanY;
                 this.updateTransform();
             }
         };
