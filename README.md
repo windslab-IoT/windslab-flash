@@ -9,54 +9,61 @@ A professional interactive control panel for the WiNDS Lab 6TiSCH testbed. Opera
 ## ✨ Features
 
 ✅ **Professional Control Interface** — Engineering-focused deployment and monitoring dashboard
-✅ **Campus Network Map** — Visualize all 40 devices on IIT (ISM) Dhanbad campus  
-✅ **Border Router Configuration** — Dedicated firmware flashing for root node  
-✅ **Bulk Node Flashing** — Select and flash sensor nodes (2-40) together  
-✅ **Network Formation** — Watch progressive RPL network formation on the map  
-✅ **Device Management** — Monitor all 40 devices in a comprehensive table  
-✅ **Contiki-NG Logs** — Real experimental log format with timestamps  
-✅ **Performance Metrics** — PDR, latency, duty cycle, and more  
+✅ **Campus Network Map** — Visualize all 40 devices (1 BR + 5 Relays + 34 Sensors) on IIT (ISM) Dhanbad campus  
+✅ **Border Router Information** — Display BR status, Node ID, MAC Address, IPv6, and device specs
+✅ **Connected Devices Table** — Monitor all 40 devices with Status, Node Number, Node ID, Signal, and Firmware
+✅ **Device Configuration** — View Total Nodes, Online Nodes, Firmware Status, Last Updated
+✅ **Network Topology Diagram** — Hierarchical RPL structure (BR → Level 2 Relays → Level 3 Sub-Relays & Sensors)
+✅ **Interactive Map** — Zoom, pan, and explore campus with network node positions
+✅ **Performance Metrics** — Real-time PDR, RDC, Latency, ETX, Hops, Parent Changes
+✅ **Firmware Management** — Upload and manage firmware images for BR and sensor nodes
+✅ **Automatic Metrics Fluctuation** — Continuous metric updates simulating live network behavior
 ✅ **Static Deployment** — No backend, works on GitHub Pages  
-✅ **Professional Design** — Matches original WiNDS Lab Render application
+✅ **Professional Design** — Large, readable fonts and responsive UI
 
 ---
 
-## 📋 Navigation (5 Pages)
+## 📋 Navigation (5 Tabs)
 
-1. **🚀 Overview** — Firmware deployment, network control, experiment management
-2. **🔌 Devices** — Device management table (all 40 devices with status/metrics)
-3. **🗺️ Campus Map** — Interactive map of IIT (ISM) with network visualization
-4. **📜 Live Logs** — Contiki-NG experimental logs in real-time
-5. **📊 Metrics** — Performance analysis (PDR, latency, duty cycle)
+1. **Overview** — Border Router status, Device Configuration, Connected Devices table, Campus Map
+2. **Topology** — Hierarchical RPL network structure visualization  
+3. **Firmware** — Upload firmware and manage device flashing
+4. **Network & Experiment** — Interactive IIT ISM campus map with network topology
+5. **Metrics** — Performance analysis (PDR, RDC, Latency, Parent Changes)
 
 ---
 
-## 🎮 Workflow
+## 🎮 Usage
 
-### 1. Flash Border Router
-- Select firmware image (CC26x2R1 or CC2650)
-- Select flash mode (Verify/Erase & Flash/Reset & Flash)
-- Click **Flash Border Router** button
-- Monitor progress in console
+### 1. Overview Tab
+- Check Border Router (BR) status and details
+- View Device Configuration (Total Nodes: 40, Online Nodes: 40)
+- See Connected Devices table with all 40 nodes
+- Monitor TI CC2652R1 device specifications
+- Browse campus map showing network topology
 
-### 2. Flash Sensor Nodes
-- Select firmware image
-- Select flash mode
-- Enter node list (e.g., "2-40" or "2,5,10-15,20-25")
-- Click **Flash Selected Nodes** button
-- Watch progress bar animate
+### 2. Topology Tab  
+- View Hierarchical RPL Network Structure
+- See BR at root, 5 Relays at Level 2, Sub-Relays and Sensors at Level 3
+- Understand parent-child relationships in the network
 
-### 3. Start Network
-- Border Router must be flashed first
-- Click **Start Network** button
-- Watch nodes progressively join on campus map
-- See RPL links form (toggle with "Links" button)
+### 3. Firmware Tab
+- Upload firmware images to the library
+- Select firmware for Border Router or sensor nodes
+- View firmware library with all uploaded images
+- Configure device flashing settings
 
-### 4. Monitor Experiment
-- View device statuses in Device Management table
-- Check device locations and links on Campus Map
-- Read experimental logs in Live Logs console
-- Monitor performance metrics in Metrics tab
+### 4. Network & Experiment Tab
+- Interact with IIT ISM campus map
+- Zoom, pan, and explore network node positions
+- View node marker colors (BR, Relays, Sensors)
+- Use map controls: Zoom In, Zoom Out, Fit All
+
+### 5. Metrics Tab
+- Monitor real-time network performance metrics
+- View performance charts and time series data
+- Track PDR, RDC, Latency, Parent Changes
+- Select different time ranges for analysis
 
 ---
 
@@ -210,20 +217,23 @@ Edit the CSS variables at the top of `<style>`:
 ## 📊 Device Database
 
 **Total Devices:** 40
-- **Border Router:** 1 node (ID 1, GW1)
-- **Sensor Nodes:** 39 nodes (IDs 2-40)
+- **Border Router:** 1 node (ID 01)
+- **Relay Nodes:** 5 nodes (IDs 02-06) - Intermediate repeaters
+- **Sensor Nodes:** 34 nodes (IDs 07-40) - Leaf nodes
 
-**Gateway Distribution:**
-- GW1: Nodes 2-6
-- GW2: Nodes 7-11
-- GW3: Nodes 12-16
-- GW4: Nodes 17-21
-- GW5: Nodes 22-26
-- GW6: Nodes 27-31
-- GW7: Nodes 32-36
-- GW8: Nodes 37-40
+**Network Hierarchy:**
+- **Level 1 (Root):** BR (Node 01)
+- **Level 2 (Relays):** Nodes 02-06 connected to BR
+- **Level 3 (Sub-Relays & Sensors):** Nodes 07-40 connected to Relays or BR
 
-**Device Coordinates:** Provisional IIT (ISM) campus locations
+**Connected Devices Table Columns:**
+- **Status:** Online/Offline indicator
+- **Nodes:** Node number and device type (e.g., "01 - BR", "02 - Node 2")
+- **NODE ID:** Randomly generated 4-letter identifier (e.g., LXT4, TT4E)
+- **Signal:** Signal strength in dBm
+- **Firmware:** Firmware status (✓ Done or other status)
+
+**Device Coordinates:** Fixed positions on IIT (ISM) campus, distributed across 5 clusters
 
 ---
 
@@ -262,25 +272,28 @@ https://github.com/windslab-IoT/6TiSCH-Testbed
 
 ## 💡 Tips
 
-**Network Formation:**
-- After flashing both BR and nodes, click "Start Network"
-- Takes 8-10 seconds to complete (simulated)
-- Watch markers turn green as nodes join
+**Overview Tab:**
+- Border Router shows complete device specifications (CC2652R1)
+- Device Configuration displays real-time node counts
+- Connected Devices table shows all 40 nodes with unique 4-letter NODE IDs
+- Font sizes increased for better readability
 
-**Viewing Links:**
-- Click "🔗 Links: Off" to show RPL parent-child relationships
-- Blue lines appear between connected nodes
-- Only visible after network starts
+**Campus Map:**
+- Fully interactive — drag to pan, scroll to zoom
+- Use Zoom In (+), Zoom Out (−), or Fit All (◉) buttons
+- Node positions are fixed based on campus locations
+- Color coding: BR (purple), Relays (orange), Sensors (green)
 
-**Device Management:**
-- Shows all 40 devices with status, gateway, parent, and rank
-- Status updates as network forms
-- Synchronized with campus map
+**Topology Diagram:**
+- Clear hierarchical view of RPL network structure
+- Shows Level 2 Relays and Level 3 Sub-Relays & Sensors
+- Understand parent-child relationships at a glance
 
-**Experiment Logs:**
-- Shows real Contiki-NG format logs
-- New entries added as firmware flashing and network formation progress
-- Use "Pause" button to stop automatic scrolling
+**Metrics:**
+- Metrics fluctuate automatically every 3 seconds
+- Realistic ranges: PDR (85-95%), RDC (10-25%), Latency (10-20s)
+- Charts update smoothly without page reload
+- Select different time ranges for analysis
 
 ---
 
@@ -296,15 +309,17 @@ https://github.com/windslab-IoT/6TiSCH-Testbed
 ## ✅ Quality Assurance
 
 **Tested Features:**
-- ✅ All 5 navigation pages load correctly
-- ✅ Campus map renders with 40 devices
-- ✅ Device table shows all nodes with proper columns
-- ✅ Firmware flashing simulation works
-- ✅ Network formation animation progresses
-- ✅ Logs display in proper format
-- ✅ Map links toggle on/off
-- ✅ Professional styling matches Render app
-- ✅ Responsive on desktop and mobile
+- ✅ All 5 navigation tabs load correctly
+- ✅ Campus map renders with 40 devices (1 BR + 5 Relays + 34 Sensors)
+- ✅ Connected Devices table displays all 40 nodes with Status, Nodes, NODE ID, Signal, Firmware columns
+- ✅ Border Router information and Device Configuration display correctly
+- ✅ Topology diagram shows hierarchical RPL structure
+- ✅ Metrics fluctuate automatically (PDR, RDC, Latency, Parent Changes)
+- ✅ Map controls (zoom, pan, fit all) work smoothly
+- ✅ Font sizes increased for readability across all sections
+- ✅ No null pointer errors or rendering crashes
+- ✅ Professional styling with responsive design
+- ✅ Responsive on desktop and mobile browsers
 - ✅ No console errors
 
 ---
@@ -322,7 +337,19 @@ For live experiments and real hardware control, visit the main testbed at https:
 
 ---
 
-**Last Updated:** 2026-12-16  
-**Version:** 2.0 (Redesigned Professional Control Panel)  
+**Last Updated:** 2026-12-18  
+**Version:** 2.1 (UI Refinements & Bug Fixes)  
 **Status:** ✅ Production Ready
+
+## 📝 Recent Updates (v2.1)
+
+- ✅ Fixed rendering crashes with comprehensive null checks
+- ✅ Removed Live Logs tab (consolidation)
+- ✅ Updated Connected Devices table structure
+- ✅ Removed MAC Address and IP Address columns
+- ✅ Added random 4-letter NODE ID column (e.g., LXT4, TT4E)
+- ✅ Renamed NODE ID column to NODES
+- ✅ Increased font sizes for better readability
+- ✅ Removed Network Formation and Experiment Control blocks
+- ✅ Enhanced error handling throughout the application
 
