@@ -287,12 +287,12 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 13px;
+            font-size: 15px;
         }
 
         th {
             background: #F8FAFC;
-            padding: 12px;
+            padding: 14px;
             text-align: left;
             font-weight: 600;
             border-bottom: 2px solid var(--border);
@@ -300,7 +300,7 @@
         }
 
         td {
-            padding: 10px 12px;
+            padding: 12px 14px;
             border-bottom: 1px solid var(--border);
         }
 
@@ -829,11 +829,11 @@
                     <table id="overviewDeviceTable" style="width: 100%; border-collapse: collapse;">
                         <thead>
                             <tr style="background: #F5F7FA; border-bottom: 2px solid var(--border);">
-                                <th style="text-align: left; padding: 12px; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Status</th>
-                                <th style="text-align: left; padding: 12px; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Nodes</th>
-                                <th style="text-align: left; padding: 12px; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">NODE ID</th>
-                                <th style="text-align: center; padding: 12px; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Signal</th>
-                                <th style="text-align: center; padding: 12px; font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Firmware</th>
+                                <th style="text-align: left; padding: 14px; font-size: 14px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Status</th>
+                                <th style="text-align: left; padding: 14px; font-size: 14px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Nodes</th>
+                                <th style="text-align: left; padding: 14px; font-size: 14px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">NODE ID</th>
+                                <th style="text-align: center; padding: 14px; font-size: 14px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Signal</th>
+                                <th style="text-align: center; padding: 14px; font-size: 14px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Firmware</th>
                             </tr>
                         </thead>
                         <tbody></tbody>
@@ -2359,17 +2359,17 @@
                                             chars[Math.floor(Math.random() * chars.length)];
 
                         row.innerHTML = `
-                            <td style="padding: 12px; font-size: 14px;">
+                            <td style="padding: 14px; font-size: 15px;">
                                 <span style="color: ${statusColor}; font-weight: 600;">${statusBadge}</span>
                             </td>
-                            <td style="padding: 12px; font-size: 14px; font-family: monospace; font-weight: 700;">${nodeNum} - ${nodeId}</td>
-                            <td style="padding: 12px; font-size: 14px; font-family: monospace; font-weight: 600; color: #1B4FBF;">${randomNodeId}</td>
-                            <td style="padding: 12px; text-align: center; font-size: 13px;">
-                                <div style="background: linear-gradient(90deg, #E8F5E9 0%, #C8E6C9 75%); padding: 6px 10px; border-radius: 4px; font-weight: 600;">
+                            <td style="padding: 14px; font-size: 15px; font-family: monospace; font-weight: 700;">${nodeNum} - ${nodeId}</td>
+                            <td style="padding: 14px; font-size: 15px; font-family: monospace; font-weight: 600; color: #1B4FBF;">${randomNodeId}</td>
+                            <td style="padding: 14px; text-align: center; font-size: 15px;">
+                                <div style="background: linear-gradient(90deg, #E8F5E9 0%, #C8E6C9 75%); padding: 8px 12px; border-radius: 4px; font-weight: 600;">
                                     ${signal} dBm
                                 </div>
                             </td>
-                            <td style="padding: 12px; text-align: center; font-size: 13px;">
+                            <td style="padding: 14px; text-align: center; font-size: 15px;">
                                 <span style="color: #17935B; font-weight: 600;">✓ Done</span>
                             </td>
                         `;
